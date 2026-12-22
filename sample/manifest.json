@@ -1,0 +1,1 @@
+{"id":"app.tfibanisa.trailers","version":"1.0.0","name":"TFI Trailers","resources":["catalog","stream"],"types":["movie"],"catalogs":[{"type":"movie","id":"shorts","name":"Blender Foundation"}]}

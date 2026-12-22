@@ -17,6 +17,8 @@ import org.json.*;
 
 public class Cinema extends Activity {
     static final int PAPER=0xfffff3dc, ORANGE=0xffff704a, DARK=0xff110f14, MUTED=0xffbbb5b3;
+    final Addons addons=new Addons(this);
+    protected void onDestroy(){addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
     int mode,profile,limit=40;
     SharedPreferences db;
@@ -117,11 +119,12 @@ public class Cinema extends Activity {
             TextView b=button(tabs[i],()->{
                 mode=id;limit=40;
                 for(int j=0;j<menu.getChildCount();j++)
-                    ((TextView)menu.getChildAt(j)).setTextColor(j==id?ORANGE:PAPER);
+                    ((TextView)menu.getChildAt(j)).setTextColor(j==(id==0?0:id+1)?ORANGE:PAPER);
                 render();
             });
             if(i==0)b.setTextColor(ORANGE);
             menu.addView(b);
+            if(i==0)menu.addView(button("Add-ons",addons::menu));
         }
         scroll=new ScrollView(this);panel=stack(false);
         scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
@@ -185,6 +188,9 @@ public class Cinema extends Activity {
             scroll.post(()->scroll.scrollTo(0,y));
         }));
     }
+    void play(Film f){
+        startActivity(new Intent(this,Screen.class).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+    }
     void details(Film f){
         String[] options={f.url.isEmpty()?"Search official trailer":position(f)>0?"Resume playback":"Play",
             saved(f)?"Remove from saved":"Save for later","Find similar","Where to watch", "Clear progress"};
@@ -192,7 +198,7 @@ public class Cinema extends Activity {
             switch(i){
             case 0:
                 if(f.url.isEmpty())external("https://www.youtube.com/results?search_query=",f.title+" Telugu official trailer");
-                else startActivity(new Intent(this,Screen.class).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+                else play(f);
                 break;
             case 1:db.edit().putBoolean(key("save",f),!saved(f)).apply();render();break;
             case 2:

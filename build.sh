@@ -7,7 +7,7 @@ out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 mkdir "$out/classes" "$out/tests"
 javac --release 8 -encoding UTF-8 -cp "$android" -d "$out/classes" src/app/tfibanisa/*.java
-javac --release 8 -encoding UTF-8 -cp "$out/classes" -d "$out/tests" tests/*.java
+javac --release 8 -encoding UTF-8 -cp "$out/classes:$android" -d "$out/tests" tests/*.java
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.ScoutTest
 "$bt/aapt2" compile --dir res -o "$out/res.zip"
 "$bt/aapt2" link -I "$android" --manifest AndroidManifest.xml -o "$out/raw.apk" "$out/res.zip"
