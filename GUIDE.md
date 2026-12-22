@@ -1,12 +1,20 @@
-# TFI Banisa · 0.4.0 test edition
+# TFI Banisa · 0.5.0 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, VideoView and a small Java search model. It uses local login and has no account server, advertising SDK or embedded API credentials.
 
+## Changes in 0.5
+
+Sign in with the previous password first when upgrading. If it fails the new rules the app requests a replacement after verification. Avatar → Change password verifies the current password. The avatar opens three editable profiles. Edit the name, choose one of 12 emoji avatars or select Pick photo. Choosing a picture commits the name and a local 256 px center crop. No profile picture is uploaded. Emoji rendering depends on the device.
+
+Full movies are listed before shorts. Durations are based on source metadata and can differ from actual runtime. Apple TV and other OTT picks are curated title searches. They do not include subscriptions, protected media or a complete release feed. Select Audio & subtitles during playback, or press Up on a remote. Only tracks exposed by the Android player are listed. The last audio language with a known code is preferred for the active profile. Alternate dubs unavailable in the stream are not created.
+
+Add-ons → Source filter defaults to Built-in only. This disables third-party manifest lookups, including previously configured providers. It does not classify the entire internet, check licensing, or block manually imported media. The user can enable manually installed add-ons for authorized sources.
+
 ## Unlock and browse
 
-On first launch set up one local email ID and a unique 12–256 character password. Do not enter your email provider password. The address is a local identifier. There is no mailbox verification, cloud account, email recovery or cross-device sync. A per-install random salt and a PBKDF2-HMAC-SHA256 verifier are kept in app preferences. This gates the UI and does not encrypt files. The three profiles share the same login. P1 → Lock and sign out ends the session. Returning after two minutes away from the app requires login. Playing in picture-in-picture still counts as visible. Clearing Android app data erases the login and library.
+On first launch set up one local email ID and a unique 8–256 character password with uppercase, lowercase, a number and at least two ASCII punctuation symbols. Do not enter your email provider password. The address is a local identifier. There is no mailbox verification, cloud account, email recovery or cross-device sync. A per-install random salt and a PBKDF2-HMAC-SHA256 verifier are kept in app preferences. This gates the UI and does not encrypt files. The three profiles share the same login. Avatar → Lock and sign out ends the session. Returning after two minutes away from the app requires login. Playing in picture-in-picture still counts as visible. Clearing Android app data erases the login and library.
 
-20 starter films and shorts have stream URLs. Swipe below the featured film for online catalogs, 25 curated language lists and year selection. Cinemeta and Kitsu show metadata, not video access. A compatible provider is needed for those titles. Saved catalog names are separate from playable bookmarks. Search uses the selected remote provider only after a tap. Internet Archive browsing filters for public-domain labels and MPEG4. The player checks the item's label and available MP4 before attempting playback. Labels are supplied by uploaders and do not establish rights in every country. The current archive search may return duplicates, incorrect labels and unavailable files.
+32 features of at least 60 minutes and 18 shorts have stream URLs. Swipe below the featured film for online catalogs, 25 curated language lists and year selection. Cinemeta and Kitsu show metadata, not video access. A compatible provider is needed for those titles. Saved catalog names are separate from playable bookmarks. Search uses the selected remote provider only after a tap. Internet Archive browsing filters for public-domain labels and MPEG4. The player checks the item's label and available MP4 before attempting playback. Labels are supplied by uploaders and do not establish rights in every country. The current archive search may return duplicates, incorrect labels and unavailable files.
 
 Network services receive your IP, requests and any online search terms you send. Posters are fetched from the catalog image providers. No account password or email is sent by this app. Built-in feeds do not require installation. User-supplied add-ons remain separately removable. Cinemeta redirects are allowed to its catalog host. Titles and files may change or be unavailable in your region. This version is a test build.
 
@@ -18,7 +26,7 @@ Install the test APK or run `bash build.sh` from this folder on Linux with JDK 1
 
 1. Tap Play now or a film card to open the built-in player. Network access and compatible VP9/Opus playback are needed for Wikimedia streams. Internet Archive films use MP4. The older links to external searches were removed. No subscription catalog or subscription access is included.
 2. Open the search icon for library search. Try "spring", "navvali", "mass fight" or "2019". Voice uses the system speech provider.
-3. Long press a card for save, similar titles and progress controls. P1 opens the profile switcher and sign-out menu. Media is shared, progress and favorites are separate.
+3. Long press a card for save, similar titles and progress controls. The profile avatar opens the profile switcher and sign-out menu. Media is shared, progress and favorites are separate.
 4. Use + to choose a file, add a direct HTTPS stream or import a catalog. My media lists imports. Use an H.264/AAC MP4 for a compatibility check.
 5. On TV use the D-pad to navigate, OK to select or pause and left/right for ten-second seeks. Touch the playing video for controls. Home requests picture-in-picture on supported devices.
 
@@ -42,7 +50,7 @@ Run ScoutTest, CatalogTest, LoginTest, FeedTest and ProtocolTest with assertions
 
 ## Add-ons
 
-Open Add-ons → Try TFI trailers → Install → Blender Foundation → Sintel → TFI Trailers → resolution. This is a remote example with three MP4 encodes of the trailer hosted by the Blender Foundation. No video is redistributed here. Internet access is required. Select Save a stream to My media to keep the URL for library search and resume. Temporary links can expire.
+Open Add-ons → TFI trailers → Blender Foundation → Sintel → TFI Trailers → resolution. This is a remote example with three MP4 encodes of the trailer hosted by the Blender Foundation. No video is redistributed here. Internet access is required. Select Save a stream to My media to keep the URL for library search and resume. Temporary links can expire.
 
 Alternatively paste a trusted HTTPS URL ending in /manifest.json. Installed providers are shared across local profiles. Select a provider to refresh its catalogs or remove it. Removing a provider leaves manually saved streams intact. Clearing imported data resets the entire app including providers.
 
@@ -84,3 +92,38 @@ Archive items are labelled public domain by uploaders. Availability and rights v
 - [The Rink](https://archive.org/details/CC_1916_12_04_TheRink)
 - [The Adventurer](https://archive.org/details/CC_1917_10_22_TheAdventurer)
 - [Steamboat Willie](https://archive.org/details/SteamboatWillie)
+
+## Feature sources added in 0.5
+
+Internet Archive item pages provide attribution, metadata and uploader license labels. Durations are rounded to minutes. Artwork uses the item thumbnail.
+
+- [Sita Sings the Blues](https://archive.org/details/Sita_Sings_the_Blues) · 82 min
+- [Jungle Book](https://archive.org/details/JungleBook) · 105 min
+- [Gulliver's Travels](https://archive.org/details/gullivers_travels1939) · 73 min
+- [Scarlet Street](https://archive.org/details/ScarletStreet) · 101 min
+- [My Favorite Brunette](https://archive.org/details/my_favorite_brunette) · 87 min
+- [Royal Wedding](https://archive.org/details/royal_wedding) · 92 min
+- [The Stranger](https://archive.org/details/TheStranger_0) · 91 min
+- [The Phantom of the Opera](https://archive.org/details/ThePhantomoftheOpera) · 106 min
+- [Dressed To Kill](https://archive.org/details/dressed_to_kill) · 72 min
+- [The Lost World](https://archive.org/details/lost_world) · 68 min
+- [Killers From Space](https://archive.org/details/Killers_from_space) · 71 min
+- [Impact](https://archive.org/details/impact) · 110 min
+- [As You Like It](https://archive.org/details/AsYouLikeIt1936) · 96 min
+- [Abraham Lincoln](https://archive.org/details/abraham_lincoln) · 85 min
+- [Voyage to the Planet of Prehistoric Women](https://archive.org/details/VoyagetothePlanetofPrehistoricWomen) · 80 min
+- [McLintock!](https://archive.org/details/mclintok_widescreen) · 127 min
+- [Tarzan's Revenge](https://archive.org/details/tarzans_revenge) · 70 min
+- [20,000 Leagues Under the Sea](https://archive.org/details/20000LeaguesUndertheSea) · 99 min
+- [House on Haunted Hill](https://archive.org/details/house_on_haunted_hill_ipod) · 75 min
+- [The Pied Piper of Hamelin](https://archive.org/details/The_Pied_Piper_of_Hamelin) · 87 min
+- [Suddenly](https://archive.org/details/suddenly) · 76 min
+- [The Flying Deuces](https://archive.org/details/TheFlyingDeuces) · 68 min
+- [Meet John Doe](https://archive.org/details/meet_john_doe) · 123 min
+- [The Little Princess](https://archive.org/details/little_princess) · 93 min
+- [Horror Express](https://archive.org/details/Horror_Express) · 88 min
+- [Cosmos: War of the Planets](https://archive.org/details/Cosmos_War_of_the_Planets) · 89 min
+- [Cyrano De Bergerac](https://archive.org/details/Cyrano_DeBergerac) · 113 min
+- [Carnival of Souls](https://archive.org/details/CarnivalofSouls) · 83 min
+- [Battleship Potemkin](https://archive.org/details/BattleshipPotemkin) · 73 min
+- [Sherlock Holmes and the Secret Weapon](https://archive.org/details/secret_weapon) · 69 min

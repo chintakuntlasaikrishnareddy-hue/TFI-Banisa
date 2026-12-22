@@ -33,11 +33,19 @@ final class Addons {
     }
     Set<String> installed(){return new TreeSet<>(host.db.getStringSet("providers",Collections.emptySet()));}
     String name(String url){return host.db.getString("provider:"+url,"Provider");}
+    boolean restricted(){return host.db.getBoolean("builtinsOnly",true);}
+    void filter(){
+        new AlertDialog.Builder(host).setTitle("Source filter")
+          .setMessage("Built-in only disables custom add-ons. It cannot verify licensing or inspect your own files and imported links.")
+          .setSingleChoiceItems(new String[]{"Built-in only","Allow manually installed add-ons"},restricted()?0:1,(dialog,i)->{
+             host.db.edit().putBoolean("builtinsOnly",i==0).apply();dialog.dismiss();menu();
+          }).show();
+    }
     void menu(){
-        host.discover.list("Add-ons",new String[]{"Cinemeta · movies and series","Kitsu · anime","Internet Archive · films","Internet Archive · cartoons","TFI trailers","Install or manage providers"},i->{
+        host.discover.list("Add-ons",new String[]{"Cinemeta · movies and series","Kitsu · anime","Internet Archive · films","Internet Archive · cartoons","TFI trailers","Install or manage providers","Source filter · "+(restricted()?"Built-in only":"Custom allowed")},i->{
             if(i==0)host.discover.list("Cinemeta",new String[]{"Latest films","Popular series","Animated films","Year"},j->host.discover.choose(new int[]{0,1,5,6}[j]));
             else if(i<=3)host.discover.choose(new int[]{0,2,8,9}[i]);
-            else if(i==4)inspect(demo,true);else manageInstalled();
+            else if(i==4)inspect(demo,true);else if(i==6)filter();else manageInstalled();
         });
     }
     void manageInstalled(){
@@ -69,6 +77,7 @@ final class Addons {
         }).show();
     }
     void inspect(String url,boolean known){
+        if(restricted()&&!url.equals(demo)){host.toast("Custom add-ons disabled in Source filter");return;}
         try{Protocol.base(url);}catch(Exception e){host.toast("Use a direct HTTPS /manifest.json URL");return;}
         request(url,m->{
             String title=m.getString("name");
@@ -118,7 +127,7 @@ final class Addons {
     }
     void providers(String type,String id,String title){
         List<String> sources=new ArrayList<>(),names=new ArrayList<>();
-        for(String u:installed())if((!demo.equals(u)||"tfisintel".equals(id))&&host.db.getBoolean("streams:"+u,false)){
+        for(String u:installed())if((!restricted()||demo.equals(u))&&(!demo.equals(u)||"tfisintel".equals(id))&&host.db.getBoolean("streams:"+u,false)){
             sources.add(u);names.add(name(u)+" · "+android.net.Uri.parse(u).getHost());
         }
         if(sources.isEmpty()){host.toast("Install a compatible stream provider first");return;}

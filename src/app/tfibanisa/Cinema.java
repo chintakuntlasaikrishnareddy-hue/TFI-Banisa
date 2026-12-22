@@ -95,18 +95,15 @@ public class Cinema extends Activity {
         head.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
         head.addView(tool("search","Search",()->toggleSearch()));
         head.addView(tool("plus","Add media",this::sources));
-        TextView user=label("P"+profile,12,GOLD);user.setGravity(Gravity.CENTER);
-        focus(user,0xff30271f);
-        user.setOnClickListener(v->discover.list("Local account",new String[]{"Profile 1","Profile 2","Profile 3","Lock and sign out"},i->{
-            if(i==3){Session.lock(this);return;}
-            db.edit().putInt("profile",i+1).apply();recreate();
-        }));
-        user.setContentDescription("Switch profile "+profile);
-        head.addView(user,dp(36),dp(36));root.addView(head,-1,dp(60));
+        Profiles profiles=new Profiles(this);
+        TextView user=profiles.face(profile,42);user.setFocusable(true);
+        user.setOnClickListener(v->profiles.open());
+        user.setContentDescription("Profiles · "+profiles.name(profile));
+        head.addView(user,dp(42),dp(42));root.addView(head,-1,dp(60));
         search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
         search.setPadding(dp(14),0,dp(12),0);
         query=new EditText(this);query.setSingleLine();query.setTextSize(15);
-        query.setHint("Title, genre or mood");query.setHintTextColor(MUTED);
+        query.setHint("Search your library");query.setHintTextColor(MUTED);
         query.setTextColor(PAPER);query.setPadding(dp(13),0,dp(10),0);
         query.setBackground(shape(0xff211f26,0));
         query.setOnFocusChangeListener((v,on)->v.setBackground(shape(0xff211f26,on?GOLD:0)));
@@ -158,8 +155,8 @@ public class Cinema extends Activity {
         LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
         String[] labels=searching?new String[]{"Find movies","Find series","Find anime","Find archive films"}:LibraryFeed.labels;
         for(int i=0;i<labels.length;i++){
-            int index=i;
-            TextView chip=button(labels[i],()->{
+            int index=searching?i:new int[]{0,11,2,12,1,3,4,5,6,7,8,9,10}[i];
+            TextView chip=button(labels[index],()->{
                 if(searching)discover.search(query.getText().toString(),index);
                 else discover.choose(index);
             });
@@ -198,23 +195,25 @@ public class Cinema extends Activity {
                 if(f.artwork.isEmpty())mine.add(f);else originals.add(f);
                 if(position(f)>0)resume.add(f);
             }
-            if(!originals.isEmpty())hero(originals.remove(0));
+            List<Film> features=new ArrayList<>(),shorts=new ArrayList<>();
+            for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
+            if(!features.isEmpty())hero(features.get(0));
             browse(false);
             panel.addView(button("Browse all categories  ›",()->discover.list("Explore",LibraryFeed.labels,discover::choose)));
             rail("Continue watching",resume);
+            rail("Full movies · 60+ minutes",features);
             rail("My media",mine);
             if(mine.size()>24)panel.addView(button("Browse full library",this::toggleSearch));
-            List<Film> classics=new ArrayList<>(),animation=new ArrayList<>();
-            for(Film f:originals){
-                if(f.year>0&&f.year<1960)classics.add(f);
-                if(f.tags.contains("cartoon")||f.tags.contains("animation"))animation.add(f);
+            List<Film> drama=new ArrayList<>(),adventure=new ArrayList<>(),animation=new ArrayList<>();
+            for(Film f:features){
+                if(f.genre.equals("Animation"))animation.add(f);
+                else if(f.genre.matches("Horror|Thriller|Mystery|Sci-Fi|Adventure|Western"))adventure.add(f);
+                else drama.add(f);
             }
-            rail("Open cinema · Play now",originals);
-            rail("Golden age classics",classics);
-            rail("Animation & cartoons",animation);
-            List<Film> shorts=new ArrayList<>();
-            for(Film f:films)if(f.duration.matches("[1-9]m"))shorts.add(f);
-            Collections.reverse(shorts);rail("Under 10 minutes",shorts);
+            rail("Adventures & mysteries",adventure);
+            rail("Drama, romance & comedy",drama);
+            rail("Animated features",animation);
+            rail("Short films · under 60 minutes",shorts);
             TextView credits=label("Blender Studio  ·  Wikimedia Commons  ·  Internet Archive",11,MUTED);
             credits.setPadding(dp(18),dp(24),dp(18),dp(30));panel.addView(credits);
             return;
@@ -237,7 +236,7 @@ public class Cinema extends Activity {
         }));
     }
     void play(Film f){
-        startActivity(new Intent(this,Screen.class).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+        startActivity(new Intent(this,Screen.class).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){
         String[] options={position(f)>0?"Resume playback":"Play",
@@ -297,7 +296,7 @@ public class Cinema extends Activity {
             if(!covers.containsKey(f.artwork)){
                 try(java.io.InputStream in=getAssets().open(f.artwork)){
                     BitmapFactory.Options opts=new BitmapFactory.Options();
-                    opts.inSampleSize=f.artwork.equals("spring.webp")?1:2;
+                    opts.inSampleSize=f.artwork.endsWith(".jpg")?1:2;
                     covers.put(f.artwork,BitmapFactory.decodeStream(in,null,opts));
                 }catch(IOException ignored){}
             }
@@ -365,7 +364,7 @@ public class Cinema extends Activity {
         section(title);
         HorizontalScrollView rail=new HorizontalScrollView(this);rail.setHorizontalScrollBarEnabled(false);
         LinearLayout line=stack(true);line.setPadding(dp(14),0,dp(14),0);
-        for(int i=0;i<Math.min(24,items.size());i++)line.addView(card(items.get(i),tv?118:107),dp(tv?220:196),-2);
+        for(int i=0;i<Math.min(50,items.size());i++)line.addView(card(items.get(i),tv?118:107),dp(tv?220:196),-2);
         rail.addView(line);panel.addView(rail,-1,-2);
     }
     void sources(){
@@ -405,6 +404,7 @@ public class Cinema extends Activity {
             if(words!=null&&!words.isEmpty())query.setText(words.get(0));return;
         }
         Uri uri=data.getData();if(uri==null||!"content".equals(uri.getScheme()))return;
+        if(id>=71&&id<=73){new Profiles(this).photo(id-70,uri);return;}
         if(id==1){
             try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}
             catch(SecurityException e){toast("Reopen the file if its permission expires");}

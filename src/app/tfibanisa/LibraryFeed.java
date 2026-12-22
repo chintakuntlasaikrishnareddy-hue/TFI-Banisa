@@ -9,7 +9,7 @@ final class LibraryFeed {
     static final String CIN="https://v3-cinemeta.strem.io/manifest.json";
     static final String KIT="https://anime-kitsu.strem.fun/manifest.json";
     static final String IA="https://archive.org";
-    static final String[] labels={"Latest movies","Series","Anime","Anime films","Cartoons","Animated movies","Year","Languages","Archive films","Classic cartoons","Silent cinema"};
+    static final String[] labels={"Latest movies","Series","Anime","Anime films","Cartoons","Animated movies","Year","Languages","Archive films","Classic cartoons","Silent cinema","Apple TV","More OTT picks"};
     static String query(String s)throws Exception{return URLEncoder.encode(s,"UTF-8");}
     static String archive(String collection,int page)throws Exception{
         return archive(collection,page,"");

@@ -1,12 +1,13 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="320dp" android:height="180dp" android:viewportWidth="320" android:viewportHeight="180">
-    <path android:name="base" android:fillColor="#0C0D11" android:pathData="M0,0H320V180H0Z"/>
+    <path android:name="base" android:fillColor="#170F1A" android:pathData="M0,0H320V180H0Z"/>
 <group android:name="TFI" android:scaleX="1.64" android:scaleY="1.64" android:translateX="61.6" android:translateY="40.8">
-    <path android:name="T" android:fillColor="#FFE7AD" android:pathData="M9,9H51L48,20H34L26,51H13L21,20H6Z"/>
-    <path android:name="F" android:fillColor="#FFDC92" android:pathData="M55,9H94L91,20H65L63,26H83L80,36H60L56,51H43Z"/>
-    <path android:name="I" android:fillColor="#FFE7AD" android:pathData="M98,9H111L100,51H87Z"/>
-    <path android:name="shadow" android:fillColor="#D9983B" android:pathData="M13,51L29,40L26,51Z M43,51L59,40L56,51Z M87,51L103,40L100,51Z"/>
-    <path android:name="light" android:fillColor="#FFF7D9" android:pathData="M9,9H51L50.6,10.5H9Z M55,9H94L93.6,10.5H55Z M98,9H111L110.6,10.5H98Z"/>
-    <path android:name="play" android:fillColor="#FF7144" android:pathData="M68,39L81,46L65,54Z"/>
-    <path android:name="shine" android:fillColor="#FFF5CB" android:pathData="M110,0Q110,8 119,9Q110,10 110,18Q109,10 101,9Q109,8 110,0Z"/>
+    <path android:name="T" android:fillColor="#FFE7BA" android:pathData="M8,10H52L50,20H35L28,50H15L22,20H6Z"/>
+    <path android:name="F" android:fillColor="#FFD38F" android:pathData="M56,10H93L91,20H67L65,26H83L81,35H63L59,50H46Z"/>
+    <path android:name="I" android:fillColor="#FFE7BA" android:pathData="M98,10H111L101,50H88Z"/>
+    <path android:name="facet" android:fillColor="#E49C46" android:pathData="M15,50L31,38L28,50Z M46,50L62,38L59,50Z M88,50L104,38L101,50Z"/>
+    <path android:name="rim" android:fillColor="#FFF5DE" android:pathData="M8,10H52L51.6,12H7.6Z M56,10H93L92.6,12H55.6Z M98,10H111L110.5,12H97.5Z"/>
+    <path android:name="play" android:fillColor="#FF8965" android:pathData="M69,38L82,45L66,52Z"/>
+    <path android:name="sweep" android:fillColor="#FFD38F" android:pathData="M6,55Q63,55 113,29Q76,56 6,55Z"/>
+    <path android:name="star" android:fillColor="#FFF3CF" android:pathData="M111,0Q111,9 120,9Q111,9 111,18Q111,9 102,9Q111,9 111,0Z"/>
 </group>
 </vector>

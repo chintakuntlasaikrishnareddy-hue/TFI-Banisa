@@ -16,8 +16,69 @@ final class Film {
         film.artwork=art;film.genre=genre;film.duration=duration;
         return film;
     }
+    boolean full(){return duration.matches("[0-9]+m")&&Integer.parseInt(duration.substring(0,duration.length()-1))>=60;}
     static List<Film> collection(){
         List<Film> list=new ArrayList<>();
+        list.add(feature("Sita Sings the Blues",2008,"classic animation feature","Animation","82m","feature7.jpg",
+            "https://archive.org/download/Sita_Sings_the_Blues/SSTB_1080_FINAL_2009_02.mp4"));
+        list.add(feature("Jungle Book",1942,"classic adventure feature","Adventure","105m","feature5.jpg",
+            "https://archive.org/download/JungleBook/Jungle_Book.mp4"));
+        list.add(feature("Gulliver's Travels",1939,"classic animation feature","Animation","73m","feature21.jpg",
+            "https://archive.org/download/gullivers_travels1939/gullivers_travels1939.mp4"));
+        list.add(feature("Scarlet Street",1945,"classic thriller feature","Thriller","101m","feature28.jpg",
+            "https://archive.org/download/ScarletStreet/Scarlet_Street.mp4"));
+        list.add(feature("My Favorite Brunette",1947,"classic comedy feature","Comedy","87m","feature19.jpg",
+            "https://archive.org/download/my_favorite_brunette/my_favorite_brunette.mp4"));
+        list.add(feature("Royal Wedding",1951,"classic musical feature","Musical","92m","feature31.jpg",
+            "https://archive.org/download/royal_wedding/royal_wedding.mp4"));
+        list.add(feature("The Stranger",1946,"classic thriller feature","Thriller","91m","feature16.jpg",
+            "https://archive.org/download/TheStranger_0/The_Stranger.mp4"));
+        list.add(feature("The Phantom of the Opera",1925,"classic horror feature","Horror","106m","feature20.jpg",
+            "https://archive.org/download/ThePhantomoftheOpera/Phantom_of_the_Opera_512kb.mp4"));
+        list.add(feature("Dressed To Kill",1946,"classic mystery feature","Mystery","72m","feature11.jpg",
+            "https://archive.org/download/dressed_to_kill/dressed_to_kill.mp4"));
+        list.add(feature("The Lost World",1925,"classic adventure feature","Adventure","68m","feature23.jpg",
+            "https://archive.org/download/lost_world/lost_world.mp4"));
+        list.add(feature("Killers From Space",1954,"classic sci-fi feature","Sci-Fi","71m","feature26.jpg",
+            "https://archive.org/download/Killers_from_space/Killers_from_space.mp4"));
+        list.add(feature("Impact",1949,"classic drama feature","Drama","110m","feature37.jpg",
+            "https://archive.org/download/impact/impact.mp4"));
+        list.add(feature("As You Like It",1936,"classic romance feature","Romance","96m","feature32.jpg",
+            "https://archive.org/download/AsYouLikeIt1936/AsYouLikeIt.mp4"));
+        list.add(feature("Abraham Lincoln",1930,"classic drama feature","Drama","85m","feature10.jpg",
+            "https://archive.org/download/abraham_lincoln/abraham_lincoln.mp4"));
+        list.add(feature("Voyage to the Planet of Prehistoric Women",1967,"classic sci-fi feature","Sci-Fi","80m","feature3.jpg",
+            "https://archive.org/download/VoyagetothePlanetofPrehistoricWomen/VoyagetothePlanetofPrehistoricWomen.mp4"));
+        list.add(feature("McLintock!",1963,"classic western feature","Western","127m","feature17.jpg",
+            "https://archive.org/download/mclintok_widescreen/McLintock.mp4"));
+        list.add(feature("Tarzan's Revenge",1938,"classic adventure feature","Adventure","70m","feature18.jpg",
+            "https://archive.org/download/tarzans_revenge/tarzans_revenge.mp4"));
+        list.add(feature("20,000 Leagues Under the Sea",1916,"classic sci-fi feature","Sci-Fi","99m","feature22.jpg",
+            "https://archive.org/download/20000LeaguesUndertheSea/20000_Leagues_Under_the_Sea_512kb.mp4"));
+        list.add(feature("House on Haunted Hill",1959,"classic horror feature","Horror","75m","feature4.jpg",
+            "https://archive.org/download/house_on_haunted_hill_ipod/house_on_haunted_hill.mp4"));
+        list.add(feature("The Pied Piper of Hamelin",1957,"classic musical feature","Musical","87m","feature8.jpg",
+            "https://archive.org/download/The_Pied_Piper_of_Hamelin/pied.mp4"));
+        list.add(feature("Suddenly",1954,"classic thriller feature","Thriller","76m","feature14.jpg",
+            "https://archive.org/download/suddenly/suddenly.mp4"));
+        list.add(feature("The Flying Deuces",1939,"classic comedy feature","Comedy","68m","feature33.jpg",
+            "https://archive.org/download/TheFlyingDeuces/The_Flying_Deuces.mp4"));
+        list.add(feature("Meet John Doe",1941,"classic drama feature","Drama","123m","feature34.jpg",
+            "https://archive.org/download/meet_john_doe/meet_john_doe.mp4"));
+        list.add(feature("The Little Princess",1939,"classic drama feature","Drama","93m","feature36.jpg",
+            "https://archive.org/download/little_princess/little_princess.mp4"));
+        list.add(feature("Horror Express",1973,"classic horror feature","Horror","88m","feature38.jpg",
+            "https://archive.org/download/Horror_Express/Horror_Express.mp4"));
+        list.add(feature("Cosmos: War of the Planets",1977,"classic sci-fi feature","Sci-Fi","89m","feature39.jpg",
+            "https://archive.org/download/Cosmos_War_of_the_Planets/Cosmos_War_of_the_Planets.mp4"));
+        list.add(feature("Cyrano De Bergerac",1950,"classic romance feature","Romance","113m","feature40.jpg",
+            "https://archive.org/download/Cyrano_DeBergerac/Cyrano_De_Bergerac.mp4"));
+        list.add(feature("Carnival of Souls",1962,"classic horror feature","Horror","83m","feature41.jpg",
+            "https://archive.org/download/CarnivalofSouls/CarnivalOfSouls.mp4"));
+        list.add(feature("Battleship Potemkin",1925,"classic drama feature","Drama","73m","feature47.jpg",
+            "https://archive.org/download/BattleshipPotemkin/Battleship_Potemkin_512kb.mp4"));
+        list.add(feature("Sherlock Holmes and the Secret Weapon",1943,"classic mystery feature","Mystery","69m","feature48.jpg",
+            "https://archive.org/download/secret_weapon/secret_weapon_ipod.mp4"));
         list.add(feature("Spring",2019,"adventure fantasy magic","Fantasy","7m","spring.webp",
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.480p.vp9.webm"));
         list.add(feature("Charge",2022,"action sci-fi","Sci-Fi","4m","charge.webp",

@@ -49,6 +49,24 @@ final class Discover {
             list(line[0]+" · search by title",Arrays.copyOfRange(line,1,line.length),j->search(line[j+1],0));
         });
     }
+    void platform(int group){
+        String[][] sets={
+            {"Apple TV · films","F1 The Movie","CODA","The Gorge","Greyhound","Finch","Wolfwalkers","The Family Plan","Killers of the Flower Moon","Luck","Spirited","Fly Me to the Moon","Napoleon"},
+            {"Apple TV · series","Severance","Ted Lasso","Silo","Foundation","Slow Horses","For All Mankind","Shrinking","Pachinko","Dark Matter","The Morning Show","Monarch: Legacy of Monsters","Pluribus"},
+            {"Netflix · films","RRR","The Irishman","Extraction","Klaus","The Mitchells vs the Machines","The Gray Man"},
+            {"Prime Video · series","The Family Man","Mirzapur","Panchayat","Reacher","Fallout","The Boys"},
+            {"Anime · series","One Piece","Naruto","Attack on Titan","Demon Slayer","Jujutsu Kaisen","Death Note","Frieren","Spy x Family"},
+            {"Anime · movies","Your Name","Spirited Away","Suzume","A Silent Voice","Princess Mononoke","Akira","The Boy and the Heron"}
+        };
+        int start=group==0?0:2;
+        String[] labels=new String[group==0?2:4];
+        for(int n=0;n<labels.length;n++)labels[n]=sets[n+start][0];
+        list("Catalog picks · availability varies",labels,n->{
+            int index=n+start;
+            String[] line=sets[index];
+            list(line[0]+" · title search",Arrays.copyOfRange(line,1,line.length),j->search(line[j+1],index==4?2:index%2==1&&index!=5?1:0));
+        });
+    }
     void choose(int i){
         switch(i){
             case 0:page(C,"movie","year","",0,0);break;
@@ -63,6 +81,8 @@ final class Discover {
                 for(int j=0;j<years.length;j++)years[j]=""+(current-j);
                 list("Release year",years,j->page(C,"movie","year","genre="+years[j],0,6));break;
             case 7:languages();break;
+            case 11:platform(0);break;
+            case 12:platform(1);break;
             default:archive(i,1);
         }
     }

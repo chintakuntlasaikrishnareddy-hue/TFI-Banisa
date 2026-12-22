@@ -4,7 +4,8 @@ import java.nio.file.*;
 public class CatalogTest {
     public static void main(String[] args)throws Exception{
         List<Film> films=Film.collection();
-        assert films.size()==20;
+        assert films.size()==50;
+        assert films.stream().filter(Film::full).count()==32;
         Set<String> urls=new HashSet<>();
         String art=new String(Files.readAllBytes(Paths.get("artwork.lock")),"UTF-8");
         for(Film f:films){
