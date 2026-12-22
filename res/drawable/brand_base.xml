@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:name="base" android:fillColor="#0B0D14" android:pathData="M0,0H108V108H0Z"/>
+    <path android:name="facet" android:fillColor="#191B25" android:pathData="M0,0H108V18L0,85Z"/>
+    <path android:name="orbit" android:fillColor="#472D28" android:pathData="M0,85L108,18L0,87Z"/>
+    <path android:name="warm" android:fillColor="#291D21" android:pathData="M0,105L108,54V108H0Z"/>
+    <path android:name="beam" android:fillColor="#563125" android:pathData="M0,105L108,54V55L0,106Z"/>
+</vector>

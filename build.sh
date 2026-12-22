@@ -10,6 +10,7 @@ javac --release 8 -encoding UTF-8 -cp "$android" -d "$out/classes" src/app/tfiba
 javac --release 8 -encoding UTF-8 -cp "$out/classes:$android" -d "$out/tests" tests/*.java
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.ScoutTest
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.CatalogTest
+java -ea -cp "$out/classes:$out/tests" app.tfibanisa.LoginTest
 "$bt/aapt2" compile --dir res -o "$out/res.zip"
 mkdir "$out/art"
 while read -r digest filename url; do

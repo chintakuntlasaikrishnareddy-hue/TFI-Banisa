@@ -34,6 +34,13 @@ final class Addons {
     Set<String> installed(){return new TreeSet<>(host.db.getStringSet("providers",Collections.emptySet()));}
     String name(String url){return host.db.getString("provider:"+url,"Provider");}
     void menu(){
+        host.discover.list("Add-ons",new String[]{"Cinemeta · movies and series","Kitsu · anime","Internet Archive · films","Internet Archive · cartoons","TFI trailers","Install or manage providers"},i->{
+            if(i==0)host.discover.list("Cinemeta",new String[]{"Latest films","Popular series","Animated films","Year"},j->host.discover.choose(new int[]{0,1,5,6}[j]));
+            else if(i<=3)host.discover.choose(new int[]{0,2,8,9}[i]);
+            else if(i==4)inspect(demo,true);else manageInstalled();
+        });
+    }
+    void manageInstalled(){
         List<String> urls=new ArrayList<>(installed());
         List<String> labels=new ArrayList<>(Arrays.asList("Install manifest URL","Try TFI trailers","How it works"));
         for(String u:urls)labels.add(name(u)+"  ·  "+android.net.Uri.parse(u).getHost());
@@ -111,7 +118,7 @@ final class Addons {
     }
     void providers(String type,String id,String title){
         List<String> sources=new ArrayList<>(),names=new ArrayList<>();
-        for(String u:installed())if(host.db.getBoolean("streams:"+u,false)){
+        for(String u:installed())if((!demo.equals(u)||"tfisintel".equals(id))&&host.db.getBoolean("streams:"+u,false)){
             sources.add(u);names.add(name(u)+" · "+android.net.Uri.parse(u).getHost());
         }
         if(sources.isEmpty()){host.toast("Install a compatible stream provider first");return;}

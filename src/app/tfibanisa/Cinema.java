@@ -18,7 +18,8 @@ import org.json.*;
 public class Cinema extends Activity {
     static final int PAPER=0xfffff3dc, GOLD=0xfff4d391, DARK=0xff0b0c10, MUTED=0xffaaaab4;
     final Addons addons=new Addons(this);
-    protected void onDestroy(){addons.worker.shutdownNow();super.onDestroy();}
+    final Discover discover=new Discover(this);
+    protected void onDestroy(){discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
     int mode,profile,limit=40;
     SharedPreferences db;
@@ -78,6 +79,7 @@ public class Cinema extends Activity {
         super.onCreate(state);
         db=getSharedPreferences("shelf",0);profile=db.getInt("profile",1);
         tv=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION;
+        if(!Session.valid()){Session.lock(this);return;}
         load();
         LinearLayout root=stack(false);
         root.setBackgroundColor(DARK);
@@ -95,7 +97,10 @@ public class Cinema extends Activity {
         head.addView(tool("plus","Add media",this::sources));
         TextView user=label("P"+profile,12,GOLD);user.setGravity(Gravity.CENTER);
         focus(user,0xff30271f);
-        user.setOnClickListener(v->{db.edit().putInt("profile",profile%3+1).apply();recreate();});
+        user.setOnClickListener(v->discover.list("Local account",new String[]{"Profile 1","Profile 2","Profile 3","Lock and sign out"},i->{
+            if(i==3){Session.lock(this);return;}
+            db.edit().putInt("profile",i+1).apply();recreate();
+        }));
         user.setContentDescription("Switch profile "+profile);
         head.addView(user,dp(36),dp(36));root.addView(head,-1,dp(60));
         search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
@@ -140,7 +145,38 @@ public class Cinema extends Activity {
         setContentView(root);
         if(tv)menu.getChildAt(0).requestFocus();
     }
-    protected void onResume(){super.onResume();render();}
+    protected void onStart(){super.onStart();Session.entered();}
+    protected void onResume(){
+        super.onResume();
+        if(isFinishing())return;
+        if(!Session.valid()){Session.lock(this);return;}
+        Session.active();render();
+    }
+    protected void onStop(){super.onStop();Session.left();}
+    void browse(boolean searching){
+        HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
+        LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
+        String[] labels=searching?new String[]{"Find movies","Find series","Find anime","Find archive films"}:LibraryFeed.labels;
+        for(int i=0;i<labels.length;i++){
+            int index=i;
+            TextView chip=button(labels[i],()->{
+                if(searching)discover.search(query.getText().toString(),index);
+                else discover.choose(index);
+            });
+            chip.setTextColor(GOLD);row.addView(chip);
+        }
+        bar.addView(row);panel.addView(bar,-1,-2);
+    }
+    void watchlist(){
+        String pref=profile+":watch";
+        ArrayList<String> names=new ArrayList<>(new TreeSet<>(db.getStringSet(pref,Collections.emptySet())));
+        if(names.isEmpty())return;
+        panel.addView(button("Saved catalog titles · "+names.size(),()->discover.list("Saved titles",names.toArray(new String[0]),i->
+            discover.list(names.get(i),new String[]{"Find movie","Find series","Find anime","Remove title"},j->{
+                if(j<3)discover.search(names.get(i),j);
+                else{names.remove(i);db.edit().putStringSet(pref,new TreeSet<>(names)).apply();render();}
+            }))));
+    }
     void render(){
         String q=Scout.clean(query.getText().toString()), mood=Scout.mood(q);
         List<Film> choices=new ArrayList<>(), favorites=new ArrayList<>();
@@ -163,17 +199,28 @@ public class Cinema extends Activity {
                 if(position(f)>0)resume.add(f);
             }
             if(!originals.isEmpty())hero(originals.remove(0));
+            browse(false);
+            panel.addView(button("Browse all categories  ›",()->discover.list("Explore",LibraryFeed.labels,discover::choose)));
             rail("Continue watching",resume);
             rail("My media",mine);
             if(mine.size()>24)panel.addView(button("Browse full library",this::toggleSearch));
-            rail("Open cinema",originals);
+            List<Film> classics=new ArrayList<>(),animation=new ArrayList<>();
+            for(Film f:originals){
+                if(f.year>0&&f.year<1960)classics.add(f);
+                if(f.tags.contains("cartoon")||f.tags.contains("animation"))animation.add(f);
+            }
+            rail("Open cinema · Play now",originals);
+            rail("Golden age classics",classics);
+            rail("Animation & cartoons",animation);
             List<Film> shorts=new ArrayList<>();
             for(Film f:films)if(f.duration.matches("[1-9]m"))shorts.add(f);
             Collections.reverse(shorts);rail("Under 10 minutes",shorts);
-            TextView credits=label("Films and artwork  ·  Blender Studio / Blender Foundation",11,MUTED);
+            TextView credits=label("Blender Studio  ·  Wikimedia Commons  ·  Internet Archive",11,MUTED);
             credits.setPadding(dp(18),dp(24),dp(18),dp(30));panel.addView(credits);
             return;
         }
+        if(search.getVisibility()==View.VISIBLE)browse(true);
+        if(mode==2)watchlist();
         section(search.getVisibility()==View.VISIBLE?(mood.isEmpty()?"Library search":"Mood · "+mood):tabs[mode]);
         if(mode==1&&favorites.isEmpty())panel.addView(label("Save a film to personalize your picks.",14,MUTED));
         if(choices.isEmpty())panel.addView(label("No titles here yet. Use + to add a video or stream.",15,PAPER));
@@ -344,6 +391,7 @@ public class Cinema extends Activity {
     void add(String title,String url){
         try{
             JSONArray a=new JSONArray(db.getString("local","[]"));
+            for(int j=0;j<a.length();j++)if(url.equals(a.getJSONObject(j).optString("url")))return;
             a.put(new JSONObject().put("title",title).put("url",url));
             Film.read(a.toString(),true);
             db.edit().putString("local",a.toString()).apply();load();render();toast("Added to My media");

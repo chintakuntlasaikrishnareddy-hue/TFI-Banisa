@@ -28,6 +28,7 @@ public class Screen extends Activity {
     }
     protected void onCreate(Bundle state){
         super.onCreate(state);
+        if(!Session.valid()){Session.lock(this);return;}
         db=getSharedPreferences("shelf",0);key=getIntent().getStringExtra("key");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);
@@ -91,12 +92,14 @@ public class Screen extends Activity {
         return super.dispatchKeyEvent(e);
     }
     protected void onUserLeaveHint(){
-        if(video.isPlaying()&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
+        if(video!=null&&video.isPlaying()&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             controls.hide();
             try{enterPictureInPictureMode(new PictureInPictureParams.Builder().build());}catch(IllegalStateException ignored){}
         }
     }
-    protected void onPause(){checkpoint();if(!isInPictureInPictureMode())video.pause();super.onPause();}
-    protected void onStop(){checkpoint();video.pause();super.onStop();}
-    protected void onDestroy(){timer.removeCallbacks(save);controls.hide();video.stopPlayback();super.onDestroy();}
+    protected void onStart(){super.onStart();Session.entered();}
+    protected void onResume(){super.onResume();if(isFinishing())return;if(!Session.valid()){Session.lock(this);return;}Session.active();}
+    protected void onPause(){if(video==null){super.onPause();return;}checkpoint();if(!isInPictureInPictureMode())video.pause();super.onPause();}
+    protected void onStop(){if(video!=null){checkpoint();video.pause();}Session.left();super.onStop();}
+    protected void onDestroy(){timer.removeCallbacks(save);if(video!=null){controls.hide();video.stopPlayback();}super.onDestroy();}
 }

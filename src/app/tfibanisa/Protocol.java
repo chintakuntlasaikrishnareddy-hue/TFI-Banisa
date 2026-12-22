@@ -34,10 +34,15 @@ final class Protocol {
                 throw new IOException();
         }
         HttpURLConnection c=(HttpURLConnection)endpoint.openConnection();
-        c.setConnectTimeout(6500);c.setReadTimeout(9000);c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(6500);c.setReadTimeout(30000);c.setInstanceFollowRedirects(false);
         c.setRequestProperty("Accept","application/json");
         try{
-            if(c.getResponseCode()!=200)throw new IOException();
+            int code=c.getResponseCode();
+            if(code>=300&&code<400&&"v3-cinemeta.strem.io".equals(endpoint.getHost())){
+                String target=checked(c.getHeaderField("Location"));
+                if("cinemeta-catalogs.strem.io".equals(new URI(target).getHost()))return fetch(target);
+            }
+            if(code!=200)throw new IOException();
             try(InputStream in=c.getInputStream()){
                 ByteArrayOutputStream out=new ByteArrayOutputStream();
                 byte[] buf=new byte[8192];int n;

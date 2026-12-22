@@ -30,6 +30,34 @@ final class Film {
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm"));
         list.add(feature("Big Buck Bunny",2008,"comedy family","Comedy","10m","big-buck-bunny.webp",
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm"));
+        list.add(feature("Wing It!",2023,"cartoon animation comedy","Comedy","4m","wing.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/38/WING_IT%21_-_Blender_Open_Movie-full_movie.webm/WING_IT%21_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Glass Half",2015,"cartoon animation comedy","Comedy","3m","glass.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/02/Glass_Half_-_Blender_Open_Movie-full_movie.webm/Glass_Half_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("The Daily Dweebs",2017,"cartoon animation comedy","Comedy","1m","the.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b2/The_Daily_Dweebs_-_Blender_Open_Movie-full_movie.webm/The_Daily_Dweebs_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Caminandes: Llama Drama",2013,"cartoon adventure comedy","Adventure","1m","caminandes-.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/d/d0/Caminandes-_Llama_Drama_-_Short_Movie.ogv/Caminandes-_Llama_Drama_-_Short_Movie.ogv.480p.vp9.webm"));
+        list.add(feature("Caminandes: Gran Dillama",2013,"cartoon adventure comedy","Adventure","2m","caminandes.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7c/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm/Caminandes_-_Gran_Dillama_-_Blender_Foundation%27s_new_Open_Movie.webm.480p.vp9.webm"));
+        list.add(feature("Hero",2018,"animation action fantasy","Action","4m","hero.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/HERO_-_Blender_Open_Movie-full_movie.webm/HERO_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Cosmos Laundromat",2015,"fantasy drama","Fantasy","12m","cosmos.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/36/Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm/Cosmos_Laundromat_-_First_Cycle_-_Official_Blender_Foundation_release.webm.480p.vp9.webm"));
+        list.add(feature("Elephants Dream",2006,"sci-fi drama animation","Sci-Fi","11m","elephants.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/Elephants_Dream_%282006%29_1080p24.webm/Elephants_Dream_%282006%29_1080p24.webm.480p.vp9.webm"));
+        list.add(feature("Singularity",0,"sci-fi fantasy animation","Sci-Fi","6m","singularity.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/f2/SINGULARITY_-_Blender_Open_Movie-full_movie.webm/SINGULARITY_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("His Girl Friday",1940,"classic comedy romance English","Comedy","88m","archive.jpg",
+            "https://archive.org/download/HisGirlFriday/MoviePowderPresentsHisGirlFriday_512kb.mp4"));
+        list.add(feature("The General",1926,"classic action comedy silent Buster Keaton","Adventure","79m","pd.jpg",
+            "https://archive.org/download/TheGeneral1926/The_General_1926_720p_512kb.mp4"));
+        list.add(feature("The Rink",1916,"classic comedy Charlie Chaplin silent","Comedy","19m","pd2.jpg",
+            "https://archive.org/download/CC_1916_12_04_TheRink/CC_1916_12_04_TheRink_512kb.mp4"));
+        list.add(feature("The Adventurer",1917,"classic comedy Charlie Chaplin silent","Comedy","19m","pd6.jpg",
+            "https://archive.org/download/CC_1917_10_22_TheAdventurer/CC_1917_10_22_TheAdventurer_512kb.mp4"));
+        list.add(feature("Steamboat Willie",1928,"classic cartoon animation","Cartoon","7m","pd3.jpg",
+            "https://archive.org/download/SteamboatWillie/Steamboat%20Willie.mp4"));
         return list;
     }
     static List<Film> read(String json,boolean local)throws Exception{
