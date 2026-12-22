@@ -16,7 +16,7 @@ import java.io.*;
 import org.json.*;
 
 public class Cinema extends Activity {
-    static final int PAPER=0xfffff3dc, ORANGE=0xffff704a, DARK=0xff110f14, MUTED=0xffbbb5b3;
+    static final int PAPER=0xfffff3dc, GOLD=0xfff4d391, DARK=0xff0b0c10, MUTED=0xffaaaab4;
     final Addons addons=new Addons(this);
     protected void onDestroy(){addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
@@ -26,7 +26,7 @@ public class Cinema extends Activity {
     ScrollView scroll;
     EditText query;
     List<Film> films=new ArrayList<>();
-    String[] tabs={"Discover","For you","Saved","Resume","Playable"};
+    String[] tabs={"Home","For you","Saved","Resume","Add-ons"};
     int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     LinearLayout stack(boolean horizontal){
         LinearLayout v=new LinearLayout(this);
@@ -81,54 +81,57 @@ public class Cinema extends Activity {
         load();
         LinearLayout root=stack(false);
         root.setBackgroundColor(DARK);
-        int edge=dp(tv?36:13);
         root.setOnApplyWindowInsetsListener((v,in)->{
-            v.setPadding(edge,Math.max(dp(tv?18:7),in.getSystemWindowInsetTop()),edge,
-              Math.max(dp(tv?15:0),in.getSystemWindowInsetBottom()));
+            v.setPadding(tv?dp(26):in.getSystemWindowInsetLeft(),Math.max(tv?dp(14):0,in.getSystemWindowInsetTop()),
+                tv?dp(26):in.getSystemWindowInsetRight(),Math.max(tv?dp(14):0,in.getSystemWindowInsetBottom()));
             return in;
         });
         LinearLayout head=stack(true);head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand=label("TFI Banisa",tv?30:23,ORANGE);
-        brand.setTypeface(Typeface.SERIF,Typeface.BOLD_ITALIC);
-        head.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        head.addView(button("+ Media",this::sources));
-        head.addView(button("P"+profile,()->{
-            db.edit().putInt("profile",profile%3+1).apply();recreate();
-        }));
-        root.addView(head);
-        LinearLayout search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(17),0,dp(14),0);
+        ImageView logo=new ImageView(this);logo.setImageResource(icon("monogram"));
+        logo.setContentDescription("TFI Banisa");head.addView(logo,dp(66),dp(33));
+        head.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
+        head.addView(tool("search","Search",()->toggleSearch()));
+        head.addView(tool("plus","Add media",this::sources));
+        TextView user=label("P"+profile,12,GOLD);user.setGravity(Gravity.CENTER);
+        focus(user,0xff30271f);
+        user.setOnClickListener(v->{db.edit().putInt("profile",profile%3+1).apply();recreate();});
+        user.setContentDescription("Switch profile "+profile);
+        head.addView(user,dp(36),dp(36));root.addView(head,-1,dp(60));
+        search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
+        search.setPadding(dp(14),0,dp(12),0);
         query=new EditText(this);query.setSingleLine();query.setTextSize(15);
-        query.setHint("Title, actor or mood…");query.setHintTextColor(MUTED);
+        query.setHint("Title, genre or mood");query.setHintTextColor(MUTED);
         query.setTextColor(PAPER);query.setPadding(dp(13),0,dp(10),0);
         query.setBackground(shape(0xff211f26,0));
-        query.setOnFocusChangeListener((v,on)->v.setBackground(shape(0xff211f26,on?ORANGE:0)));
+        query.setOnFocusChangeListener((v,on)->v.setBackground(shape(0xff211f26,on?GOLD:0)));
         search.addView(query,new LinearLayout.LayoutParams(0,dp(46),1));
         search.addView(button("Voice",()->launch(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM),3)));
-        search.addView(button("Web",()->web(query.getText().toString())));
-        root.addView(search);
+        search.addView(button("Close",this::toggleSearch));
+        root.addView(search);search.setVisibility(View.GONE);
         LinearLayout body=stack(tv);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout menu=stack(!tv);
-        if(tv)body.addView(menu,new LinearLayout.LayoutParams(dp(138),-1));
-        else{
-            HorizontalScrollView h=new HorizontalScrollView(this);h.addView(menu);
-            h.setHorizontalScrollBarEnabled(false);body.addView(h,new LinearLayout.LayoutParams(-1,-2));
-        }
+        menu=stack(!tv);menu.setBackgroundColor(0xff101116);
+        if(tv)body.addView(menu,new LinearLayout.LayoutParams(dp(98),-1));
+        String[] icons={"home","picks","saved","resume","addons"};
         for(int i=0;i<tabs.length;i++){
-            int id=i;
-            TextView b=button(tabs[i],()->{
-                mode=id;limit=40;
-                for(int j=0;j<menu.getChildCount();j++)
-                    ((TextView)menu.getChildAt(j)).setTextColor(j==(id==0?0:id+1)?ORANGE:PAPER);
-                render();
+            final int id=i;
+            LinearLayout item=stack(false);item.setGravity(Gravity.CENTER);
+            item.addView(symbol(icons[i]),dp(22),dp(22));
+            item.addView(label(tabs[i],11,MUTED));
+            focus(item,0);item.setOnClickListener(v->{
+                if(id==4){addons.menu();return;}
+                if(search.getVisibility()==View.VISIBLE)toggleSearch();
+                mode=id;limit=40;highlight();render();scroll.scrollTo(0,0);
             });
-            if(i==0)b.setTextColor(ORANGE);
-            menu.addView(b);
-            if(i==0)menu.addView(button("Add-ons",addons::menu));
+            menu.addView(item,tv?new LinearLayout.LayoutParams(-1,dp(64)):new LinearLayout.LayoutParams(0,-1,1));
         }
+        highlight();
         scroll=new ScrollView(this);panel=stack(false);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
         body.addView(scroll,new LinearLayout.LayoutParams(tv?0:-1,tv?-1:0,1));
+        if(!tv)body.addView(menu,-1,dp(66));
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
@@ -144,7 +147,7 @@ public class Cinema extends Activity {
         for(Film f:films)if(saved(f)||position(f)>0)favorites.add(f);
         Map<Film,Double> scores=new HashMap<>();
         for(Film f:films){
-            if((mode==2&&!saved(f))||(mode==3&&position(f)==0)||(mode==4&&f.url.isEmpty())
+            if((mode==2&&!saved(f))||(mode==3&&position(f)==0)
                 ||(mode==1&&favorites.contains(f)))continue;
             double score=Scout.score(f.title,f.tags+" "+f.year,q,mood);
             if(score==0)continue;
@@ -153,34 +156,32 @@ public class Cinema extends Activity {
         }
         choices.sort((a,b)->Double.compare(scores.get(b),scores.get(a)));
         panel.removeAllViews();scroll.scrollTo(0,0);
-        String caption=mode==1?(favorites.isEmpty()?"Save a film to tune your picks":"Based on saved and unfinished films"):
-            !mood.isEmpty()?"Mood match   /   "+mood:tabs[mode]+"   /   "+choices.size()+" titles";
-        panel.addView(label(caption,14,MUTED));
-        if(choices.isEmpty())panel.addView(label("No matches here. Try Discover, clear search or add media.",17,PAPER));
+        if(mode==0&&q.isEmpty()&&search.getVisibility()!=View.VISIBLE){
+            List<Film> originals=new ArrayList<>(),mine=new ArrayList<>(),resume=new ArrayList<>();
+            for(Film f:films){
+                if(f.artwork.isEmpty())mine.add(f);else originals.add(f);
+                if(position(f)>0)resume.add(f);
+            }
+            if(!originals.isEmpty())hero(originals.remove(0));
+            rail("Continue watching",resume);
+            rail("My media",mine);
+            if(mine.size()>24)panel.addView(button("Browse full library",this::toggleSearch));
+            rail("Open cinema",originals);
+            List<Film> shorts=new ArrayList<>();
+            for(Film f:films)if(f.duration.matches("[1-9]m"))shorts.add(f);
+            Collections.reverse(shorts);rail("Under 10 minutes",shorts);
+            TextView credits=label("Films and artwork  ·  Blender Studio / Blender Foundation",11,MUTED);
+            credits.setPadding(dp(18),dp(24),dp(18),dp(30));panel.addView(credits);
+            return;
+        }
+        section(search.getVisibility()==View.VISIBLE?(mood.isEmpty()?"Library search":"Mood · "+mood):tabs[mode]);
+        if(mode==1&&favorites.isEmpty())panel.addView(label("Save a film to personalize your picks.",14,MUTED));
+        if(choices.isEmpty())panel.addView(label("No titles here yet. Use + to add a video or stream.",15,PAPER));
         int cols=tv?4:getResources().getConfiguration().screenWidthDp>=600?3:2;
         LinearLayout row=null;
         for(int i=0;i<Math.min(limit,choices.size());i++){
-            boolean feature=i==0&&mode==0&&q.isEmpty();
-            if(row==null){row=stack(true);panel.addView(row,new LinearLayout.LayoutParams(-1,-2));}
-            Film f=choices.get(i);
-            FrameLayout tile=new FrameLayout(this);
-            tile.addView(new Poster(this,f.title),new FrameLayout.LayoutParams(-1,-1));
-            LinearLayout copy=stack(false);copy.setGravity(Gravity.BOTTOM);
-            copy.setPadding(dp(9),dp(6),dp(9),dp(8));
-            if(feature)copy.addView(label("THE MARQUEE     /     01",11,PAPER));
-            TextView name=label(f.title,feature?30:18,PAPER);
-            name.setTypeface(Typeface.SERIF,Typeface.BOLD);name.setMaxLines(2);
-            name.setEllipsize(TextUtils.TruncateAt.END);copy.addView(name);
-            String info=(saved(f)?"★  ":"")+(f.year>0?f.year+"   ":"")+
-              (f.url.isEmpty()?"Explore":position(f)>0?"Resume":"Play");
-            copy.addView(label(info,12,PAPER));
-            tile.addView(copy,new FrameLayout.LayoutParams(-1,-1));
-            focus(tile,0);tile.setClipToOutline(true);
-            Drawable selector=tile.getBackground();tile.setBackground(shape(0,0));tile.setForeground(selector);
-            tile.setOnClickListener(v->details(f));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(feature?180:tv?149:178),1);
-            lp.setMargins(dp(4),dp(4),dp(4),dp(5));row.addView(tile,lp);
-            if(feature||row.getChildCount()==cols)row=null;
+            if(i%cols==0){row=stack(true);row.setPadding(dp(10),0,dp(10),dp(10));panel.addView(row,-1,-2);}
+            row.addView(card(choices.get(i),tv?115:110),new LinearLayout.LayoutParams(0,-2,1));
         }
         if(row!=null)while(row.getChildCount()<cols)row.addView(new View(this),new LinearLayout.LayoutParams(0,1,1));
         if(limit<choices.size())panel.addView(button("Show 40 more",()->{
@@ -192,14 +193,11 @@ public class Cinema extends Activity {
         startActivity(new Intent(this,Screen.class).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){
-        String[] options={f.url.isEmpty()?"Search official trailer":position(f)>0?"Resume playback":"Play",
-            saved(f)?"Remove from saved":"Save for later","Find similar","Where to watch", "Clear progress"};
+        String[] options={position(f)>0?"Resume playback":"Play",
+            saved(f)?"Remove from saved":"Save for later","Find similar","Clear progress"};
         new AlertDialog.Builder(this).setTitle(f.title+"\n"+f.tags).setItems(options,(d,i)->{
             switch(i){
-            case 0:
-                if(f.url.isEmpty())external("https://www.youtube.com/results?search_query=",f.title+" Telugu official trailer");
-                else play(f);
-                break;
+            case 0:play(f);break;
             case 1:db.edit().putBoolean(key("save",f),!saved(f)).apply();render();break;
             case 2:
                 List<Film> related=new ArrayList<>(films);related.remove(f);
@@ -207,21 +205,121 @@ public class Cinema extends Activity {
                 String[] names=new String[Math.min(6,related.size())];
                 for(int j=0;j<names.length;j++)names[j]=related.get(j).title;
                 new AlertDialog.Builder(this).setTitle("Similar to "+f.title).setItems(names,(a,j)->details(related.get(j))).show();break;
-            case 3:external("https://www.google.com/search?q=",f.title+" "+(f.year>0?f.year:"")+" official streaming India");break;
-            case 4:db.edit().remove(key("pos",f)).apply();render();break;
+            case 3:db.edit().remove(key("pos",f)).apply();render();break;
             }
         }).show();
     }
     void launch(Intent intent,int id){
         try{startActivityForResult(intent,id);}catch(ActivityNotFoundException e){toast("No compatible app installed on this device");}
     }
-    void external(String base,String text){launch(new Intent(Intent.ACTION_VIEW,Uri.parse(base+Uri.encode(text))),8);}
-    void web(String text){
-        if(text.trim().isEmpty()){toast("Enter a title first");return;}
-        new AlertDialog.Builder(this).setTitle("Search outside TFI Banisa")
-          .setItems(new String[]{"YouTube · official trailers","Google · streaming services","IMDb · cast and titles"},
-            (d,i)->external(new String[]{"https://www.youtube.com/results?search_query=","https://www.google.com/search?q=","https://www.imdb.com/find/?q="}[i],
-              text+new String[]{" official trailer"," official streaming India",""}[i])).show();
+    LinearLayout menu,search;
+    final Map<String,Bitmap> covers=new HashMap<>();
+    int icon(String n){return getResources().getIdentifier(n,"drawable",getPackageName());}
+    ImageView symbol(String s){
+        ImageView v=new ImageView(this);v.setImageResource(icon("ic_"+s));v.setColorFilter(PAPER);return v;
+    }
+    View tool(String s,String desc,Runnable action){
+        ImageView v=symbol(s);v.setContentDescription(desc);
+        v.setPadding(dp(13),dp(13),dp(13),dp(13));focus(v,0);
+        v.setOnClickListener(x->action.run());v.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));return v;
+    }
+    void highlight(){
+        for(int j=0;j<menu.getChildCount();j++){
+            LinearLayout child=(LinearLayout)menu.getChildAt(j);
+            int color=j==mode?GOLD:MUTED;
+            ((ImageView)child.getChildAt(0)).setColorFilter(color);
+            ((TextView)child.getChildAt(1)).setTextColor(color);
+        }
+    }
+    void toggleSearch(){
+        if(search.getVisibility()==View.VISIBLE){
+            query.setText("");search.setVisibility(View.GONE);
+            ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
+        }else{
+            mode=0;highlight();search.setVisibility(View.VISIBLE);query.requestFocus();render();
+            if(!tv)query.post(()->((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(query,0));
+        }
+    }
+    public void onBackPressed(){
+        if(search.getVisibility()==View.VISIBLE)toggleSearch();
+        else if(mode!=0){mode=0;highlight();render();}
+        else super.onBackPressed();
+    }
+    View art(Film f){
+        if(!f.artwork.isEmpty()){
+            if(!covers.containsKey(f.artwork)){
+                try(java.io.InputStream in=getAssets().open(f.artwork)){
+                    BitmapFactory.Options opts=new BitmapFactory.Options();
+                    opts.inSampleSize=f.artwork.equals("spring.webp")?1:2;
+                    covers.put(f.artwork,BitmapFactory.decodeStream(in,null,opts));
+                }catch(IOException ignored){}
+            }
+            if(covers.get(f.artwork)!=null){
+                ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                image.setImageBitmap(covers.get(f.artwork));return image;
+            }
+        }
+        return new Poster(this,f.title);
+    }
+    String info(Film f){
+        return (f.year>0?f.year+"   ·   ":"")+(f.genre.isEmpty()?"My media":f.genre+"   ·   "+f.duration);
+    }
+    void hero(Film f){
+        FrameLayout box=new FrameLayout(this);
+        box.addView(art(f),-1,-1);
+        View fade=new View(this);
+        fade.setBackground(new GradientDrawable(tv?GradientDrawable.Orientation.RIGHT_LEFT:GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{0x0009090b,0x0909090b,0x95101014,DARK}));
+        box.addView(fade,-1,-1);
+        LinearLayout col=stack(false);col.setGravity(Gravity.BOTTOM);
+        col.setPadding(dp(16),0,dp(16),dp(15));
+        TextView mark=label("FEATURED FILM",10,GOLD);mark.setLetterSpacing(.22f);
+        col.addView(mark);
+        TextView title=label(f.title,tv?44:46,PAPER);
+        title.setTypeface(Typeface.create("serif",Typeface.BOLD));title.setIncludeFontPadding(false);
+        col.addView(title);col.addView(label(info(f),14,0xffe1e1e6));
+        LinearLayout actions=stack(true);actions.setPadding(dp(1),dp(10),0,0);
+        TextView start=button(position(f)>0?"▶︎   Resume":"▶︎   Play now",()->play(f));
+        start.setTypeface(Typeface.DEFAULT_BOLD);start.setTextColor(DARK);focus(start,GOLD);
+        actions.addView(start,new LinearLayout.LayoutParams(dp(144),dp(48)));
+        actions.addView(new View(this),dp(10),1);
+        ImageView save=symbol("saved");save.setPadding(dp(12),dp(12),dp(12),dp(12));
+        focus(save,0xff28292e);save.setColorFilter(saved(f)?GOLD:PAPER);
+        save.setContentDescription("Toggle saved");
+        save.setOnClickListener(v->{db.edit().putBoolean(key("save",f),!saved(f)).apply();save.setColorFilter(saved(f)?GOLD:PAPER);toast(saved(f)?"Saved":"Removed");});
+        actions.addView(save,dp(48),dp(48));
+        actions.addView(button("Info",()->details(f)));
+        col.addView(actions);box.addView(col,-1,-1);
+        box.setOnClickListener(v->play(f));box.setFocusable(false);
+        panel.addView(box,-1,dp(tv?278:Math.min(415,getResources().getConfiguration().screenWidthDp)));
+    }
+    void section(String title){
+        TextView t=label(title,19,PAPER);t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setPadding(dp(19),dp(19),dp(12),dp(13));panel.addView(t);
+    }
+    LinearLayout card(Film f,int height){
+        LinearLayout tile=stack(false);tile.setPadding(dp(4),dp(4),dp(4),dp(6));
+        FrameLayout pic=new FrameLayout(this);pic.setBackground(shape(0xff202127,0));pic.setClipToOutline(true);
+        pic.addView(art(f),-1,-1);
+        if(position(f)>0||saved(f)){
+            TextView tag=label(position(f)>0?"Resume":"Saved",11,GOLD);
+            tag.setBackgroundColor(0xd0101014);
+            pic.addView(tag,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
+        }
+        tile.addView(pic,-1,dp(height));
+        TextView name=label(f.title,15,PAPER);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setPadding(dp(2),dp(8),0,0);tile.addView(name);
+        TextView meta=label(info(f),12,MUTED);meta.setSingleLine();meta.setPadding(dp(2),dp(4),0,0);tile.addView(meta);
+        focus(tile,0);tile.setOnClickListener(v->play(f));tile.setOnLongClickListener(v->{details(f);return true;});
+        return tile;
+    }
+    void rail(String title,List<Film> items){
+        if(items.isEmpty())return;
+        section(title);
+        HorizontalScrollView rail=new HorizontalScrollView(this);rail.setHorizontalScrollBarEnabled(false);
+        LinearLayout line=stack(true);line.setPadding(dp(14),0,dp(14),0);
+        for(int i=0;i<Math.min(24,items.size());i++)line.addView(card(items.get(i),tv?118:107),dp(tv?220:196),-2);
+        rail.addView(line);panel.addView(rail,-1,-2);
     }
     void sources(){
         new AlertDialog.Builder(this).setTitle("Your media · shared across profiles")
@@ -248,7 +346,7 @@ public class Cinema extends Activity {
             JSONArray a=new JSONArray(db.getString("local","[]"));
             a.put(new JSONObject().put("title",title).put("url",url));
             Film.read(a.toString(),true);
-            db.edit().putString("local",a.toString()).apply();load();render();toast("Added to Playable");
+            db.edit().putString("local",a.toString()).apply();load();render();toast("Added to My media");
         }catch(Exception e){toast("Check the title or library size");}
     }
     protected void onActivityResult(int id,int result,Intent data){

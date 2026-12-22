@@ -121,12 +121,15 @@ final class Addons {
                 if(links.isEmpty()){host.toast("No direct HTTPS streams available");return;}
                 List<String> labels=new ArrayList<>();
                 for(JSONObject item:links)labels.add(item.optString("name","Stream")+"  "+item.optString("title",item.optString("description",""))+"\n"+android.net.Uri.parse(item.optString("url")).getHost());
-                new AlertDialog.Builder(host).setTitle(title).setItems(labels.toArray(new String[0]),(a,j)->{
-                    String link=links.get(j).optString("url");
-                    Film f=new Film(title,"",0,link,"");
-                    new AlertDialog.Builder(host).setTitle(title).setItems(new String[]{"Play","Add to Playable"},(x,y)->{
-                        if(y==0)host.play(f);else host.add(title,link);
-                    }).show();
+                labels.add("Save a stream to My media…");
+                new AlertDialog.Builder(host).setTitle("Play · "+title).setItems(labels.toArray(new String[0]),(a,j)->{
+                    if(j<links.size()){
+                        host.play(new Film(title,"",0,links.get(j).optString("url"),""));
+                    }else{
+                        String[] choices=labels.subList(0,links.size()).toArray(new String[0]);
+                        new AlertDialog.Builder(host).setTitle("Save · "+title).setItems(choices,
+                            (dialog,index)->host.add(title,links.get(index).optString("url"))).show();
+                    }
                 }).show();
             })).show();
     }

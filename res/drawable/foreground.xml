@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<group android:scaleX="0.55" android:scaleY="0.55" android:translateX="21" android:translateY="37.5">
+    <group android:name="monogram" android:pivotX="60" android:pivotY="30">
+        <path android:name="letter_T" android:fillColor="#FFEAC0" android:pathData="M9,6H52L49,18H35L27,54H13L21,18H6Z"/>
+        <path android:name="letter_F" android:fillColor="#EFC57C" android:pathData="M56,6H95L92,18H67L65,26H86L83,37H62L58,54H44Z"/>
+        <path android:name="letter_I" android:fillColor="#FFEAC0" android:pathData="M99,6H113L101,54H87Z"/>
+        <path android:name="cut" android:fillColor="#BC863C" android:pathData="M13,54L30,42L27,54Z M44,54L61,42L58,54Z M87,54L104,42L101,54Z"/>
+    </group>
+</group>
+</vector>

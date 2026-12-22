@@ -10,29 +10,26 @@ final class Film {
         title=name; tags=info; year=date; url=link; sub=subtitle;
     }
     String id(){return title+"|"+year+"|"+url;}
+    String artwork="", genre="", duration="";
+    static Film feature(String title,int year,String tags,String genre,String duration,String art,String url){
+        Film film=new Film(title,tags,year,url,"");
+        film.artwork=art;film.genre=genre;film.duration=duration;
+        return film;
+    }
     static List<Film> collection(){
         List<Film> list=new ArrayList<>();
-        String[] rows={
-            "RRR|2022|action drama friendship NTR Ram Charan Rajamouli ఆర్ఆర్ఆర్",
-            "Jersey|2019|sports drama family Nani జెర్సీ",
-            "Eega|2012|fantasy action revenge Nani Rajamouli ఈగ",
-            "Pelli Choopulu|2016|romance comedy Vijay Deverakonda పెళ్లి చూపులు",
-            "Agent Sai Srinivasa Athreya|2019|thriller comedy detective Naveen Polishetty ఏజెంట్",
-            "Baahubali|2015|fantasy action epic Prabhas Rajamouli బాహుబలి",
-            "Mahanati|2018|drama biography Keerthy Suresh మహానటి",
-            "Sita Ramam|2022|romance drama Dulquer Mrunal సీతారామం",
-            "HIT|2020|thriller crime Vishwak Sen హిట్",
-            "Jathi Ratnalu|2021|comedy friendship Naveen Polishetty జాతి రత్నాలు",
-            "Hanu-Man|2024|fantasy action superhero Teja హనుమాన్",
-            "Hi Nanna|2023|family drama romance Nani Mrunal హాయ్ నాన్న",
-            "Athadu|2005|action thriller Mahesh Babu Trivikram అతడు",
-            "Mayabazar|1957|fantasy comedy classic NTR Savitri మాయాబజార్",
-            "Godavari|2006|romance drama Sumanth Kamalinee గోదావరి",
-            "Rangasthalam|2018|action drama Ram Charan Sukumar రంగస్థలం"};
-        for(String row:rows){
-            String[] f=row.split("[|]");
-            list.add(new Film(f[0],"Telugu "+f[2],Integer.parseInt(f[1]),"",""));
-        }
+        list.add(feature("Spring",2019,"adventure fantasy magic","Fantasy","7m","spring.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.480p.vp9.webm"));
+        list.add(feature("Charge",2022,"action sci-fi","Sci-Fi","4m","charge.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7a/Charge_-_Blender_Open_Movie-full_movie.webm/Charge_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Sprite Fright",2021,"comedy horror thriller","Comedy","10m","sprite-fright.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/76/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Coffee Run",2020,"romance drama","Romance","3m","coffee-run.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3f/Coffee_Run_-_Blender_Open_Movie-full_movie.webm/Coffee_Run_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm"));
+        list.add(feature("Tears of Steel",2012,"sci-fi drama action","Sci-Fi","12m","tears-of-steel.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/10/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm/Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm.480p.vp9.webm"));
+        list.add(feature("Big Buck Bunny",2008,"comedy family","Comedy","10m","big-buck-bunny.webp",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm"));
         return list;
     }
     static List<Film> read(String json,boolean local)throws Exception{
