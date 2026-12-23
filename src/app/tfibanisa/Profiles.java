@@ -41,7 +41,7 @@ final class Profiles {
             LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(h.dp(7),h.dp(5),0,h.dp(5));
             row.addView(select,lp);row.addView(h.button("Edit",()->{dialog.dismiss();edit(id);}));outer.addView(row);
         }
-        outer.addView(h.button("Change password",()->{
+        if(!Cloud.token.isEmpty()||h.getSharedPreferences("local_access",0).contains("hash"))outer.addView(h.button("Change password",()->{
             dialog.dismiss();
             h.startActivity(new Intent(h,Access.class).putExtra("change",true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));

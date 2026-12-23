@@ -219,6 +219,10 @@ func (s Service) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		http.Error(w, "invalid", 400)
 		return
 	}
+	if os.Getenv("DELIVERY_MODE") == "email" && phone.MatchString(r.ID) {
+		http.Error(w, "SMS disabled", 400)
+		return
+	}
 	key := s.tag("id", r.ID)
 	tx, err := s.DB.BeginTx(req.Context(), nil)
 	if err != nil {
@@ -263,10 +267,11 @@ func main() {
 	bearer := os.Getenv("DELIVERY_TOKEN")
 	key := os.Getenv("OTP_SECRET")
 	u, err := url.Parse(endpoint)
-	direct := os.Getenv("DELIVERY_MODE") == "direct"
+	emailOnly := os.Getenv("DELIVERY_MODE") == "email"
+	direct := emailOnly || os.Getenv("DELIVERY_MODE") == "direct"
 	valid := err == nil && u.Scheme == "https" && u.Host != "" && bearer != ""
 	if direct {
-		valid = os.Getenv("RESEND_API_KEY") != "" && os.Getenv("MAIL_FROM") != "" && sidPattern.MatchString(os.Getenv("TWILIO_ACCOUNT_SID")) && os.Getenv("TWILIO_AUTH_TOKEN") != "" && os.Getenv("TWILIO_FROM") != ""
+		valid = os.Getenv("RESEND_API_KEY") != "" && os.Getenv("MAIL_FROM") != "" && (emailOnly || sidPattern.MatchString(os.Getenv("TWILIO_ACCOUNT_SID")) && os.Getenv("TWILIO_AUTH_TOKEN") != "" && os.Getenv("TWILIO_FROM") != "")
 	}
 	if !valid || len(key) < 32 || os.Getenv("DATABASE_URL") == "" {
 		log.Fatal("configure database, HTTPS delivery and secrets")

@@ -13,3 +13,5 @@ Run `go test ./...` with TEST_DATABASE_URL pointing at an isolated disposable da
 For direct delivery set DELIVERY_MODE=direct instead of configuring DELIVERY_URL and DELIVERY_TOKEN. Supply RESEND_API_KEY and MAIL_FROM for a verified Resend sender, plus TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM for an SMS sender authorized for the destination country. This mode requires both providers. Database and OTP secret settings remain required. Use server secrets only. Enabling this mode can incur charges when requests arrive. Keep the service offline until authorized and rate limited.
 
 Run `go test -run TestDelivery -v` to check routing without network calls or credentials. Provider acceptance does not guarantee inbox or handset delivery.
+
+For email only use DELIVERY_MODE=email with RESEND_API_KEY and MAIL_FROM. It rejects mobile IDs before database access and requires no SMS credentials. Provider quotas and billing are external. Keep offline without authorization.

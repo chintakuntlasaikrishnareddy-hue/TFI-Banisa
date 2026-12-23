@@ -37,6 +37,22 @@ public class Access extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         vault=getSharedPreferences("local_access",0);setup=!vault.contains("hash");
+        if(getPackageName().equals("app.tfibanisa.preview") && setup && Cloud.endpoint(this).isEmpty()
+                && !getSharedPreferences("cloud",0).contains("bound")){
+            LinearLayout panel=new LinearLayout(this);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setGravity(Gravity.CENTER_VERTICAL);
+            panel.setPadding(dp(32),dp(24),dp(32),dp(24));
+            panel.setBackgroundColor(Cinema.DARK);
+            panel.addView(text("TFI BANISA    /    PREVIEW",13,Cinema.GOLD));
+            panel.addView(text("Your cinema awaits",30,Cinema.PAPER));
+            panel.addView(text("Explore as a guest. Profiles and watch history stay on this device and are available to anyone using this preview. Cloud sign-in is offline.",16,Cinema.MUTED));
+            Button enter=new Button(this);
+            enter.setText("Continue as guest");enter.setAllCaps(false);
+            enter.setOnClickListener(v->{Session.active();startActivity(new Intent(this,Cinema.class));finish();});
+            panel.addView(enter);ScrollView page=new ScrollView(this);page.setFillViewport(true);page.addView(panel);
+            setContentView(page);enter.requestFocus();return;
+        }
         if(!Cloud.endpoint(this).isEmpty()&&(setup||getSharedPreferences("cloud",0).contains("bound"))){
             Cloud.form(this,getIntent().getBooleanExtra("change",false)?"recover":"login");return;
         }

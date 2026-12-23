@@ -17,18 +17,27 @@ while read -r digest filename url; do
   curl --fail --silent --show-error --location --retry 2 "$url" -o "$out/art/$filename"
   echo "$digest  $out/art/$filename" | sha256sum -c -
 done < artwork.lock
-"$bt/aapt2" link -A "$out/art" -I "$android" --manifest AndroidManifest.xml -o "$out/raw.apk" "$out/res.zip"
+manifest=AndroidManifest.xml
+name=TFI-Banisa
+digest=6d3429304baf8e759733d6470d8a66d3390ef6f7234f59fec44941b99cf2612a
+if [[ "${TFI_PREVIEW:-0}" == 1 ]]; then
+  manifest="$out/AndroidManifest.xml"
+  bash preview-manifest.sh > "$manifest"
+  name=TFI-Banisa-Preview-0.6
+  digest=dade82e3d7a0607a77a86c33a1c30c6616f73ec682d7d8e977d82a21405a6541
+fi
+"$bt/aapt2" link -A "$out/art" -I "$android" --manifest "$manifest" -o "$out/raw.apk" "$out/res.zip"
 "$bt/d8" --min-api 26 --lib "$android" --output "$out" "$out"/classes/app/tfibanisa/*.class
 (cd "$out" && zip -q raw.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/raw.apk" "$out/aligned.apk"
 if [[ -z "${TFI_KEYSTORE:-}" ]]; then
-  cp "$out/aligned.apk" TFI-Banisa-unsigned.apk
+  cp "$out/aligned.apk" "$name-unsigned.apk"
   echo "Unsigned build only. No update generated."
   exit 0
 fi
 : "${TFI_STORE_PASS:?Supply the original keystore password via environment}"
 "$bt/apksigner" sign --ks "$TFI_KEYSTORE" --ks-pass env:TFI_STORE_PASS --out "$out/update.apk" "$out/aligned.apk"
 "$bt/apksigner" verify --verbose --print-certs "$out/update.apk" > "$out/report"
-grep -ix 'Signer #1 certificate SHA-256 digest: 6d3429304baf8e759733d6470d8a66d3390ef6f7234f59fec44941b99cf2612a' "$out/report" || { echo "v0.5 signer mismatch"; exit 1; }
-cp "$out/update.apk" TFI-Banisa.apk
-sha256sum TFI-Banisa.apk
+grep -ix "Signer #1 certificate SHA-256 digest: $digest" "$out/report" || { echo "Signer mismatch for $name"; exit 1; }
+cp "$out/update.apk" "$name.apk"
+sha256sum "$name.apk"

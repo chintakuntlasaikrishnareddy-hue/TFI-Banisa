@@ -127,3 +127,6 @@ Internet Archive item pages provide attribution, metadata and uploader license l
 - [Carnival of Souls](https://archive.org/details/CarnivalofSouls) · 83 min
 - [Battleship Potemkin](https://archive.org/details/BattleshipPotemkin) · 73 min
 - [Sherlock Holmes and the Secret Weapon](https://archive.org/details/secret_weapon) · 69 min
+## Separate preview
+
+Use TFI_PREVIEW=1 with bash build.sh to generate app.tfibanisa.preview. The preview certificate is pinned separately. A fresh preview with no server offers guest playback only. Anyone using the preview can access its local history and profiles. It does not import the main app's data or register an account. Keep the main app installed.

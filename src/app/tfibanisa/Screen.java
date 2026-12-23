@@ -41,8 +41,8 @@ public class Screen extends Activity {
             return;
         }
         String[] urls=getIntent().getStringArrayExtra("variants"),names=getIntent().getStringArrayExtra("qualities");
-        if(urls==null||urls.length<2){
-            int height=video.getHeight();
+        if(urls==null||urls.length<2||names==null||names.length!=urls.length){
+            int height=0;
             try{height=player.getVideoHeight();}catch(RuntimeException ignored){}
             notice(height>0?"Source controlled · "+height+"p":"Source controlled");return;
         }
