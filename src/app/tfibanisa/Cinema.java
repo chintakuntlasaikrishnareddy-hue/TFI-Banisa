@@ -78,6 +78,9 @@ public class Cinema extends Activity {
     }
     protected void onCreate(Bundle state){
         super.onCreate(state);
+        if(state!=null){
+            fileTitle=state.getString("fileTitle");fileKey=state.getString("fileKey");fileYear=state.getInt("fileYear");
+        }
         db=getSharedPreferences("shelf",0);profile=db.getInt("profile",1);
         tv=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION;
         if(!Session.valid()){Session.lock(this);return;}
@@ -170,18 +173,17 @@ public class Cinema extends Activity {
         String q=Scout.clean(text).replace(" ","");
         return q.equals("om")||q.equals("operationmole")||q.equals("omoperationmole");
     }
-    void mole(){
-        String savedFile=db.getString(profile+":omFile","");
-        java.util.List<String> actions=new ArrayList<>();
-        actions.add("Find streams in my add-ons");
-        actions.add("Choose a video file");
-        if(!savedFile.isEmpty())actions.add("Play linked file");
-        new AlertDialog.Builder(this).setTitle("O.M. Operation Mole  ·  2026")
-            .setItems(actions.toArray(new String[0]),(dlg,i)->{
-                if(i==0)addons.providers("movie","tt34515768","O.M. Operation Mole");
-                else if(i==1)launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE),74);
-                else play(new Film("O.M. Operation Mole","",2026,savedFile,""));
-            }).setNegativeButton("Close",null).show();
+    void mole(){browser.sources("movie",SourceMatch.MOLE,"O.M. Operation Mole",2026);}
+    String fileTitle,fileKey;
+    int fileYear;
+    void chooseFile(String title,String key,int year){
+        fileTitle=title;fileKey=key;fileYear=year;
+        launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE)
+           .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION),74);
+    }
+    protected void onSaveInstanceState(Bundle state){
+        super.onSaveInstanceState(state);
+        state.putString("fileTitle",fileTitle);state.putString("fileKey",fileKey);state.putInt("fileYear",fileYear);
     }
     void multiAudio(){
         for(Film film:films)if(film.artwork.equals("big-buck-bunny.webp")){
@@ -255,7 +257,8 @@ public class Cinema extends Activity {
             LinearLayout strip=stack(true);strip.setPadding(dp(14),dp(6),dp(14),dp(4));
             section("Spotlight");
             spotlight(strip,"MULTI-AUDIO","Big Buck Bunny","Telugu · Hindi · English narration",this::multiAudio,0xff23433e);
-            spotlight(strip,"CHOOSE SOURCE","O.M. Operation Mole","Add-ons or your own file",this::mole,0xff472f29);
+            boolean linked=!db.getString(profile+":omFile","").isEmpty()||!SourceMatch.find(films,"Operation Mole",SourceMatch.MOLE,2026).isEmpty();
+            spotlight(strip,linked?"MY SOURCES":"CATALOG","O.M. Operation Mole",linked?"Open linked sources":"Check add-ons or link a file",this::mole,0xff472f29);
             spotlight(strip,"ADAPTIVE HD","Sintel","Short film · Captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd","")),0xff372f50);
             spotlight(strip,"AUDIO DEMO","Angel One","Languages & subtitles",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd","")),0xff213d51);
             spot.addView(strip);panel.addView(spot);
@@ -471,12 +474,12 @@ public class Cinema extends Activity {
             if(words!=null&&!words.isEmpty())query.setText(words.get(0));return;
         }
         Uri uri=data.getData();if(uri==null||!"content".equals(uri.getScheme()))return;
-        if(id==74){
+        if(id==74&&fileTitle!=null&&fileKey!=null){
             try{
                 getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                db.edit().putString(profile+":omFile",uri.toString()).apply();
+                db.edit().putString(fileKey,uri.toString()).apply();
             }catch(SecurityException ignored){toast("Temporary file access");}
-            play(new Film("O.M. Operation Mole","",2026,uri.toString(),""));return;
+            play(new Film(fileTitle,"",fileYear,uri.toString(),""));return;
         }
         if(id>=71&&id<=73){new Profiles(this).photo(id-70,uri);return;}
         if(id==1){

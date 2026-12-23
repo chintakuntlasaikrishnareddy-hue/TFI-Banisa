@@ -160,3 +160,9 @@ Home keeps playback controls on the featured film. Continue watching shows elaps
 Search All runs only after submitting a query. It checks the library, Cinemeta movie and series catalogs, Kitsu and search-capable catalogs from enabled add-ons. Internet Archive still has a separate search. Each online catalog shows up to 12 matches. Search terms go to the enabled search providers. Local library data is not uploaded.
 
 Find streams sends the content ID to enabled stream providers in parallel. Results show the provider and destination host. Identical URLs are listed once, with up to 40 options per provider. Tap to play or hold to save the URL. Links may expire. For series choose a season, then an episode. Built-in only remains the default. Enable custom sources only for trusted providers. A catalog match does not guarantee a stream.
+
+## Preview 0.6.5
+
+Choose Check sources on an OTT movie or select an episode. The app checks linked files, the library and enabled compatible stream providers. A catalog entry only supplies metadata. Provider availability and playable video rights are separate. No provider is enabled automatically. A third-party manifest requires explicit consent if the built-in filter is active.
+
+Use Link a video file to remember a device file per profile. Unlink keeps the original file. Imported catalog rows may specify an optional imdbId such as tt34515768 for O.M. Operation Mole. Exact IDs take precedence over title matching. Where IDs are absent the app compares normalized titles and checks years when both are known. Matching links still depend on the source being accessible. Run SourceMatchTest with assertions enabled and org.json on the desktop classpath.

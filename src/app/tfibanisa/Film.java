@@ -10,6 +10,7 @@ final class Film {
         title=name; tags=info; year=date; url=link; sub=subtitle;
     }
     String id(){return title+"|"+year+"|"+url;}
+    String catalogId="";
     String artwork="", genre="", duration="";
     static Film feature(String title,int year,String tags,String genre,String duration,String art,String url){
         Film film=new Film(title,tags,year,url,"");
@@ -132,7 +133,9 @@ final class Film {
             if(name.isEmpty()||name.length()>140||!(url.startsWith("https://")||
               (local&&url.startsWith("content://")))||(!sub.isEmpty()&&!sub.startsWith("https://")))
                 throw new Exception("Check title and HTTPS links at row "+(i+1));
-            films.add(new Film(name,o.optString("tags",""),o.optInt("year",0),url,sub));
+            Film film=new Film(name,o.optString("tags",""),o.optInt("year",0),url,sub);
+            film.catalogId=o.optString("imdbId","").trim();
+            films.add(film);
         }
         return films;
     }

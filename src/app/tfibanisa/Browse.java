@@ -20,6 +20,7 @@ final class Browse {
         final List<Future<?>> requests=new ArrayList<>();
         final TextView status;
         int pending,errors,found;
+        Runnable empty;
         final Set<String> seen=new HashSet<>();
         Sheet(String heading,String type){
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -68,6 +69,7 @@ final class Browse {
                     if(results==null)errors++;else receive.accept(results);
                     status();
                     if(pending==0&&found==0){
+                        if(empty!=null){empty.run();return;}
                         content.addView(h.label("Nothing playable or matching was returned. Check the title, your connection and enabled providers.",15,Cinema.MUTED));
                         row("Manage add-ons","",()->{dialog.dismiss();h.addons.menu();});
                     }
@@ -110,9 +112,10 @@ final class Browse {
         TextView desc=h.label(item.optString("description","Select a source to check playback availability."),14,Cinema.PAPER);
         desc.setMaxLines(8);copy.addView(desc);info.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         s.content.addView(info);
-        TextView go=s.row(series?"Seasons & episodes":"Find streams","",()->{
+        int year=item.optInt("year",item.optInt("releaseInfo",0));
+        TextView go=s.row(series?"Seasons & episodes":"Check sources","",()->{
             if(series)h.addons.resource(base,"meta",type,id,r->episodes(name,Protocol.rows(r.getJSONObject("meta"),"videos")));
-            else sources(type,id,name);
+            else sources(type,id,name,year);
         });
         go.setTextColor(Cinema.GOLD);if(h.tv)go.requestFocus();
         String key=h.profile+":watch";
@@ -141,7 +144,33 @@ final class Browse {
         }
     }
     void sources(String type,String id,String title){
-        Sheet s=new Sheet(title,"AVAILABLE STREAMS");
+        sources(type,id,title,0);
+    }
+    void sources(String type,String id,String title,int year){
+        Sheet s=new Sheet(title,"PLAYBACK SOURCES");
+        String key=SourceMatch.MOLE.equals(id)?h.profile+":omFile":h.profile+":linked:"+type+":"+id;
+        List<Film> matches=SourceMatch.find(h.films,title,id,year);
+        String file=h.db.getString(key,"");
+        if(!file.isEmpty())matches.add(0,new Film(title,"",year,file,""));
+        for(Film film:matches){
+            if(!s.seen.add(film.url))continue;
+            String origin=film.url.startsWith("content://")?"Device file":android.net.Uri.parse(film.url).getHost();
+            TextView button=s.row(h.position(film)>0?"▶   Resume "+film.title:"▶   "+film.title,origin,()->{
+                s.dialog.dismiss();h.play(film);
+            });
+            button.setTextColor(Cinema.GOLD);s.found++;
+        }
+        s.empty=()->{
+            String reason=s.errors>0?"A provider could not be reached. No other source returned a playable video.":
+                "No enabled source returned a direct video for this title.";
+            if(s.pending==0&&s.requests.isEmpty()){
+                reason=h.addons.restricted()?"Built-in only is on. This title has no built-in video.":"No compatible stream add-on is installed for this title.";
+            }
+            if(SourceMatch.MOLE.equals(id))reason+=" The Netflix listing does not include a video file.";
+            s.content.addView(h.label(reason,15,Cinema.PAPER),0);
+            s.row("Manage providers","Install or refresh a trusted add-on",()->{s.dialog.dismiss();h.addons.manageInstalled();});
+            if(h.addons.restricted())s.row("Source filter","Built-in only",()->{s.dialog.dismiss();h.addons.filter();});
+        };
         for(String url:h.addons.installed()){
             if(h.addons.restricted()&&!url.equals(Addons.demo))continue;
             if(url.equals(Addons.demo)&&!id.equals("tfisintel"))continue;
@@ -158,16 +187,21 @@ final class Browse {
                     TextView row=s.row("▶   "+label,provider+"   ·   "+android.net.Uri.parse(link).getHost(),()->{
                         s.dialog.dismiss();h.addons.play(title,subset,labels,index);
                     });
+                    s.content.removeView(row);s.content.addView(row,s.found);
+                    if(h.tv&&s.found==0)row.requestFocus();
                     row.setOnLongClickListener(v->{h.add(title,link);h.toast("Saved to My media");return true;});
                     s.found++;if(subset.size()>=40)break;
                 }
             });
         }
-        if(s.pending==0){
-            s.content.addView(h.label(h.addons.restricted()?"Only built-in sources are enabled. No built-in stream matches this title.":"No installed stream provider supports this title.",15,Cinema.MUTED));
-            s.row("Manage add-ons","",()->{s.dialog.dismiss();h.addons.menu();});
-            s.row("Open my video file","",()->{s.dialog.dismiss();h.sources();});
-        }
+        if(s.pending==0&&s.found==0)s.empty.run();
+        s.row(file.isEmpty()?"Link a video file":"Replace linked video","Choose a file you can play on this device",()->{
+            s.dialog.dismiss();h.chooseFile(title,key,year);
+        });
+        if(!file.isEmpty())s.row("Unlink file","Keeps the original video on your device",()->{
+            h.db.edit().remove(key).apply();s.dialog.dismiss();h.render();
+        });
+        if(s.pending>0)s.status();
     }
     void search(String text){
         String q=text.trim();if(q.isEmpty()){h.toast("Enter a title");return;}

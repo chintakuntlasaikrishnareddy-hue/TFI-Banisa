@@ -77,8 +77,13 @@ final class Addons {
         }).show();
     }
     void inspect(String url,boolean known){
-        if(restricted()&&!url.equals(demo)){host.toast("Custom add-ons disabled in Source filter");return;}
         try{Protocol.base(url);}catch(Exception e){host.toast("Use a direct HTTPS /manifest.json URL");return;}
+        if(restricted()&&!url.equals(demo)){
+            new AlertDialog.Builder(host).setTitle("Allow custom sources?")
+              .setMessage("This enables all installed add-ons. They can receive searches and title IDs. Continue only with trusted providers.")
+              .setPositiveButton("Allow and check",(d,i)->{host.db.edit().putBoolean("builtinsOnly",false).apply();inspect(url,known);})
+              .setNegativeButton("Cancel",null).show();return;
+        }
         request(url,m->{
             String title=m.getString("name");
             if(m.getString("id").isEmpty()||title.trim().isEmpty()||title.length()>100)throw new Exception();
