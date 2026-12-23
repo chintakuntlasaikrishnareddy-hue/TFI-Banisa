@@ -20,6 +20,16 @@ public class Screen extends Activity {
     LinearLayout tracks;
     float rate=1f;
     String current,external;
+    boolean narrated;
+    String displayLanguage(String code){
+        if(code==null||code.isEmpty()||code.equals("und"))return narrated?"Original soundtrack":"Original";
+        switch(code){
+            case "tel":case "te":return "Telugu";
+            case "hin":case "hi":return "Hindi";
+            case "eng":case "en":return "English";
+            default:return java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.ENGLISH);
+        }
+    }
     String[] urls,names;
     boolean autoFiles,pausedForPicker;
     long lastChange;
@@ -38,7 +48,13 @@ public class Screen extends Activity {
             item.setSubtitleConfigurations(java.util.Collections.singletonList(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(external))
                 .setMimeType(mime).setLabel("External subtitles").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()));
         }
-        video.setMediaItem(item.build(),Math.max(0,pos));video.prepare();video.setPlayWhenReady(playNow);
+        if(narrated){
+            androidx.media3.exoplayer.source.DefaultMediaSourceFactory factory=new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(this);
+            androidx.media3.exoplayer.source.MediaSource original=factory.createMediaSource(item.build());
+            androidx.media3.exoplayer.source.MediaSource voices=factory.createMediaSource(MediaItem.fromUri("asset:///voices.m4a"));
+            video.setMediaSource(new androidx.media3.exoplayer.source.MergingMediaSource(original,voices),Math.max(0,pos));
+        }else video.setMediaItem(item.build(),Math.max(0,pos));
+        video.prepare();video.setPlayWhenReady(playNow);
     }
     String subtitleMime=MimeTypes.APPLICATION_SUBRIP;
     void pickSub(){
@@ -122,7 +138,7 @@ public class Screen extends Activity {
                 if(!group.isTrackSupported(k))continue;
                 final int index=k;
                 Format f=group.getTrackFormat(k);
-                String lang=f.language==null||"und".equals(f.language)?"Original":java.util.Locale.forLanguageTag(f.language).getDisplayLanguage(java.util.Locale.ENGLISH);
+                String lang=displayLanguage(f.language);
                 String label=which==0?(f.height>0?f.height+"p":"Video"):(f.label==null?lang:f.label+" · "+lang);
                 if(which!=2&&f.bitrate>0)label+="  ·  "+(f.bitrate/1000)+" kbps";
                 if(which==1&&f.channelCount>0)label+="  ·  "+f.channelCount+" ch";
@@ -131,7 +147,11 @@ public class Screen extends Activity {
                 actions.add(()->{
                     video.setTrackSelectionParameters(video.getTrackSelectionParameters().buildUpon()
                         .setTrackTypeDisabled(type,false).setOverrideForType(new TrackSelectionOverride(group.getMediaTrackGroup(),index)).build());
-                    if(which==1&&f.language!=null)db.edit().putString(audioKey(),f.language).apply();
+                    if(which==1){
+                        String value=f.language==null?"und":f.language;
+                        db.edit().putString(audioKey(),value).apply();
+                        notice("Audio · "+displayLanguage(value));
+                    }
                 });
             }
         }
@@ -140,7 +160,7 @@ public class Screen extends Activity {
         if(labels.isEmpty()){notice(which==0?"No selectable video quality":"No playable audio tracks in this source");return;}
         new AlertDialog.Builder(this).setTitle(title).setItems(labels.toArray(new String[0]),(d,i)->actions.get(i).run()).show();
     }
-    String audioKey(){return "audio:"+getIntent().getIntExtra("profile",1);}
+    String audioKey(){return (narrated?"bunnyAudio:":"audio:")+getIntent().getIntExtra("profile",1);}
     final Runnable hideTracks=()->{
         if(this.ready && video.isPlaying() && !tracks.hasFocus() && !this.scrubbing) hidePanel();
     };
@@ -285,9 +305,20 @@ public class Screen extends Activity {
         captions.setVisibility(View.GONE);
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
         cp.bottomMargin=dp(68);frame.addView(captions,cp);
-        String preferred=db.getString(audioKey(),"");
+        narrated=getIntent().getBooleanExtra("narrated",false);
+        String preferred=db.getString(audioKey(),narrated?"te":"");
         if(!preferred.isEmpty())video.setTrackSelectionParameters(video.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(preferred).build());
         video.addListener(new Player.Listener(){
+            public void onTracksChanged(Tracks currentTracks){
+                for(Tracks.Group group:currentTracks.getGroups())if(group.getType()==C.TRACK_TYPE_AUDIO){
+                    for(int i=0;i<group.length;i++)if(group.isTrackSelected(i)){
+                        String language=displayLanguage(group.getTrackFormat(i).language);
+                        Button audio=(Button)tracks.getChildAt(1);
+                        audio.setText(language.equals("Original soundtrack")||language.equals("Original")?"Audio":"Audio · "+language);
+                        audio.setContentDescription("Audio language · "+language);
+                    }
+                }
+            }
             public void onCues(androidx.media3.common.text.CueGroup group){
                 StringBuilder text=new StringBuilder();
                 for(androidx.media3.common.text.Cue cue:group.cues)if(cue.text!=null){

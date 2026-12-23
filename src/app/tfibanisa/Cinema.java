@@ -136,6 +136,7 @@ public class Cinema extends Activity {
         if(!tv)body.addView(menu,-1,dp(66));
         query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         query.setOnEditorActionListener((input,action,event)->{
+            if(isMole(query.getText().toString())){mole();return true;}
             if(query.getText().toString().replace(" ","").matches("(?i)appletv[+]?")){
                 ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
                 discover.platform(0);return true;
@@ -160,10 +161,36 @@ public class Cinema extends Activity {
         Session.active();Cloud.check(this);render();
     }
     protected void onStop(){authTimer.removeCallbacks(heartbeat);super.onStop();Session.left();}
+    static boolean isMole(String text){
+        String q=Scout.clean(text).replace(" ","");
+        return q.equals("om")||q.equals("operationmole")||q.equals("omoperationmole");
+    }
+    void mole(){
+        String savedFile=db.getString(profile+":omFile","");
+        java.util.List<String> actions=new ArrayList<>();
+        actions.add("Find streams in my add-ons");
+        actions.add("Choose a video file");
+        if(!savedFile.isEmpty())actions.add("Play linked file");
+        new AlertDialog.Builder(this).setTitle("O.M. Operation Mole  ·  2026")
+            .setItems(actions.toArray(new String[0]),(dlg,i)->{
+                if(i==0)addons.providers("movie","tt34515768","O.M. Operation Mole");
+                else if(i==1)launch(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*").addCategory(Intent.CATEGORY_OPENABLE),74);
+                else play(new Film("O.M. Operation Mole","",2026,savedFile,""));
+            }).setNegativeButton("Close",null).show();
+    }
+    void multiAudio(){
+        for(Film film:films)if(film.artwork.equals("big-buck-bunny.webp")){
+            play(film);return;
+        }
+        toast("Movie unavailable");
+    }
     void browse(boolean searching){
         HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
         LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
         String term=query.getText().toString().trim().replace(" ","");
+        if(searching&&isMole(term)){
+            panel.addView(button("O.M. Operation Mole   ·   Sources   ›",this::mole));return;
+        }
         if(searching&&(term.equalsIgnoreCase("appletv")||term.equalsIgnoreCase("appletv+"))){
             TextView direct=button("Apple TV   ·   Browse films & series   ›",()->discover.platform(0));
             direct.setTextColor(GOLD);panel.addView(direct);return;
@@ -213,6 +240,11 @@ public class Cinema extends Activity {
             List<Film> features=new ArrayList<>(),shorts=new ArrayList<>();
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
             if(!features.isEmpty())hero(features.get(0));
+            section("Multi-audio");
+            TextView bbb=button("▶   Big Buck Bunny    ·    10 min",this::multiAudio);
+            bbb.setTextColor(GOLD);panel.addView(bbb);
+            panel.addView(label("Telugu  /  Hindi  /  English     ·     Synthetic narration",13,MUTED));
+            panel.addView(button("O.M. Operation Mole   ·   Choose source   ›",this::mole));
             browse(false);
             panel.addView(button("Sintel   ·   Auto HD + captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd",""))));
             panel.addView(button("Angel One   ·   Audio & subtitle demo",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd",""))));
@@ -262,7 +294,7 @@ public class Cinema extends Activity {
                 names[i]=sizes[i]+"p";variants[i]=f.url.replace(".480p.vp9.", "."+names[i]+".vp9.");
             }
         }
-        startActivity(new Intent(this,Screen.class).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+        startActivity(new Intent(this,Screen.class).putExtra("narrated",f.artwork.equals("big-buck-bunny.webp")).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){
         String[] options={position(f)>0?"Resume playback":"Play",
@@ -430,6 +462,13 @@ public class Cinema extends Activity {
             if(words!=null&&!words.isEmpty())query.setText(words.get(0));return;
         }
         Uri uri=data.getData();if(uri==null||!"content".equals(uri.getScheme()))return;
+        if(id==74){
+            try{
+                getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                db.edit().putString(profile+":omFile",uri.toString()).apply();
+            }catch(SecurityException ignored){toast("Temporary file access");}
+            play(new Film("O.M. Operation Mole","",2026,uri.toString(),""));return;
+        }
         if(id>=71&&id<=73){new Profiles(this).photo(id-70,uri);return;}
         if(id==1){
             try{getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);}

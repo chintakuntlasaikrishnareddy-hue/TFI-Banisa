@@ -146,3 +146,9 @@ Tap the video or press Up on TV. Quality lists the supported tracks in HLS and D
 Use Sintel to try multiple resolutions and text captions. Angel One is a short multilingual DASH test. Both are Google Shaka demo streams. Audio lists supported tracks, including a single original track if present. The subtitle menu lists embedded tracks and can open a local UTF-8 .srt or .vtt file for the current playback session. The overlay renders text, not bitmap subtitles. Only the first compatible sidecar from a provider is loaded.
 
 Build dependencies are pinned in player.lock. Install unzip as well as the Android tools above. See PLAYER-LICENSE.txt for the player library license.
+
+## Preview 0.6.3
+
+Home → Multi-audio → Big Buck Bunny starts the complete short. The first playback defaults to Telugu narration. Choose Audio to switch tracks without changing the playback position. The animation is largely wordless. Three synthetic descriptions are mixed over the original soundtrack, with the original also available. Video requires a network connection. Attribution and licensing are in narration/credits.txt. Building requires Python 3, FFmpeg and eSpeak NG with te, hi and en-us voices.
+
+Home → O.M. Operation Mole or search for Operation Mole to select a source. The title uses IMDb ID tt34515768. No protected video is bundled. Only installed, enabled providers that supply compatible streams can play a title. You can also choose an accessible local video file. The link is remembered per profile when Android grants persistent read access.
