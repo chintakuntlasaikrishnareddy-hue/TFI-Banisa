@@ -58,14 +58,15 @@ final class Discover {
             {"Anime · series","One Piece","Naruto","Attack on Titan","Demon Slayer","Jujutsu Kaisen","Death Note","Frieren","Spy x Family"},
             {"Anime · movies","Your Name","Spirited Away","Suzume","A Silent Voice","Princess Mononoke","Akira","The Boy and the Heron"}
         };
-        int start=group==0?0:2;
-        String[] labels=new String[group==0?2:4];
-        for(int n=0;n<labels.length;n++)labels[n]=sets[n+start][0];
-        list("Catalog picks · availability varies",labels,n->{
-            int index=n+start;
-            String[] line=sets[index];
-            list(line[0]+" · title search",Arrays.copyOfRange(line,1,line.length),j->search(line[j+1],index==4?2:index%2==1&&index!=5?1:0));
-        });
+        List<String> names=new ArrayList<>();List<Integer> kinds=new ArrayList<>();
+        for(int i=group==0?0:2;i<(group==0?2:sets.length);i++){
+            int kind=i==4?2:i==1||i==3?1:0;
+            for(int j=1;j<sets[i].length;j++){
+                names.add(sets[i][j]+"  ·  "+sets[i][0]);kinds.add(kind);
+            }
+        }
+        list(group==0?"Apple TV · Catalog":"OTT & anime · Catalog",names.toArray(new String[0]),i->
+            search(names.get(i).split("  ·  ")[0],kinds.get(i)));
     }
     void choose(int i){
         switch(i){

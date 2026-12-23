@@ -1,12 +1,1 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="60dp" android:viewportWidth="120" android:viewportHeight="60">
-<group android:name="TFI" android:scaleX="1" android:scaleY="1" android:translateX="0" android:translateY="0">
-    <path android:name="T" android:fillColor="#FFE7BA" android:pathData="M8,10H52L50,20H35L28,50H15L22,20H6Z"/>
-    <path android:name="F" android:fillColor="#FFD38F" android:pathData="M56,10H93L91,20H67L65,26H83L81,35H63L59,50H46Z"/>
-    <path android:name="I" android:fillColor="#FFE7BA" android:pathData="M98,10H111L101,50H88Z"/>
-    <path android:name="facet" android:fillColor="#E49C46" android:pathData="M15,50L31,38L28,50Z M46,50L62,38L59,50Z M88,50L104,38L101,50Z"/>
-    <path android:name="rim" android:fillColor="#FFF5DE" android:pathData="M8,10H52L51.6,12H7.6Z M56,10H93L92.6,12H55.6Z M98,10H111L110.5,12H97.5Z"/>
-    <path android:name="play" android:fillColor="#FF8965" android:pathData="M69,38L82,45L66,52Z"/>
-    <path android:name="sweep" android:fillColor="#FFD38F" android:pathData="M6,55Q63,55 113,29Q76,56 6,55Z"/>
-    <path android:name="star" android:fillColor="#FFF3CF" android:pathData="M111,0Q111,9 120,9Q111,9 111,18Q111,9 102,9Q111,9 111,0Z"/>
-</group>
-</vector>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108"><path android:fillColor="#000000" android:pathData="M0,0H108V108H0Z"/></vector>

@@ -17,7 +17,7 @@ final class Session {
     }
     static boolean valid(){return signedIn&&(hidden==0||SystemClock.elapsedRealtime()-hidden<120000);}
     static void lock(Activity owner){
-        signedIn=false;
+        signedIn=false;Cloud.token="";Cloud.id="";
         owner.startActivity(new Intent(owner,Access.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         owner.finish();
     }

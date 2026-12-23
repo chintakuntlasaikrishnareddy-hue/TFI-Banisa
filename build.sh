@@ -21,10 +21,14 @@ done < artwork.lock
 "$bt/d8" --min-api 26 --lib "$android" --output "$out" "$out"/classes/app/tfibanisa/*.class
 (cd "$out" && zip -q raw.apk classes.dex)
 "$bt/zipalign" -f 4 "$out/raw.apk" "$out/aligned.apk"
-ks="$HOME/.android/tfibanisa-debug.jks"
-mkdir -p "$HOME/.android"
-if [[ ! -f "$ks" ]]; then
-  keytool -genkeypair -keystore "$ks" -alias test -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 3650 -dname CN=TFI-Debug
+if [[ -z "${TFI_KEYSTORE:-}" ]]; then
+  cp "$out/aligned.apk" TFI-Banisa-unsigned.apk
+  echo "Unsigned build only. No update generated."
+  exit 0
 fi
-"$bt/apksigner" sign --ks "$ks" --ks-pass pass:android --out TFI-Banisa.apk "$out/aligned.apk"
-"$bt/apksigner" verify --verbose TFI-Banisa.apk
+: "${TFI_STORE_PASS:?Supply the original keystore password via environment}"
+"$bt/apksigner" sign --ks "$TFI_KEYSTORE" --ks-pass env:TFI_STORE_PASS --out "$out/update.apk" "$out/aligned.apk"
+"$bt/apksigner" verify --verbose --print-certs "$out/update.apk" > "$out/report"
+grep -ix 'Signer #1 certificate SHA-256 digest: 6d3429304baf8e759733d6470d8a66d3390ef6f7234f59fec44941b99cf2612a' "$out/report" || { echo "v0.5 signer mismatch"; exit 1; }
+cp "$out/update.apk" TFI-Banisa.apk
+sha256sum TFI-Banisa.apk

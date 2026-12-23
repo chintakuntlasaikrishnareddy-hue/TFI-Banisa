@@ -15,13 +15,52 @@ import java.net.*;
 public class Screen extends Activity {
     VideoView video;
     MediaPlayer player;
-    Button tracks;
+    LinearLayout tracks;
+    float rate=1f;
+    int pending=-1;
+    boolean resumeSwitch=true;
+    String current;
+    void speed(float value){
+        if(!ready)return;
+        try{
+            boolean playing=video.isPlaying();
+            player.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(value).setPitch(1f));
+            if(!playing)player.pause();
+            rate=value;
+        }catch(RuntimeException ex){notice("Speed unavailable for this source");}
+    }
+    void options(int which){
+        if(!ready)return;
+        controls.hide();
+        if(which==1||which==2){chooseTracks(which==1);return;}
+        if(which==3){
+            float[] rates={.5f,.75f,1,1.25f,1.5f,1.75f,2};
+            String[] labels=new String[rates.length];
+            for(int i=0;i<rates.length;i++)labels[i]=(rates[i]==rate?"✓ ":"")+rates[i]+"×";
+            new AlertDialog.Builder(this).setTitle("Playback speed").setItems(labels,(d,i)->speed(rates[i])).show();
+            return;
+        }
+        String[] urls=getIntent().getStringArrayExtra("variants"),names=getIntent().getStringArrayExtra("qualities");
+        if(urls==null||urls.length<2){
+            int height=video.getHeight();
+            try{height=player.getVideoHeight();}catch(RuntimeException ignored){}
+            notice(height>0?"Source controlled · "+height+"p":"Source controlled");return;
+        }
+        String[] choices=names.clone();
+        for(int i=0;i<urls.length;i++)if(urls[i].equals(current))choices[i]="✓ "+choices[i];
+        new AlertDialog.Builder(this).setTitle("Video quality").setItems(choices,(d,i)->{
+            if(!ready||current.equals(urls[i]))return;
+            pending=video.getCurrentPosition();resumeSwitch=video.isPlaying();checkpoint();ready=false;
+            current=urls[i];timer.removeCallbacks(save);tracks.setVisibility(View.GONE);
+            video.setVideoURI(Uri.parse(current));
+        }).show();
+    }
     final Runnable hideTracks=()->tracks.setVisibility(View.GONE);
     void reveal(){
         if(!ready||isInPictureInPictureMode())return;
         tracks.setVisibility(View.VISIBLE);timer.removeCallbacks(hideTracks);timer.postDelayed(hideTracks,5500);
     }
-    void chooseTracks(){
+    void chooseTracks(boolean audio){
         if(!ready||player==null)return;
         controls.hide();tracks.setVisibility(View.GONE);
         try{
@@ -31,7 +70,7 @@ public class Screen extends Activity {
             for(int i=0;i<available.length;i++){
                 MediaPlayer.TrackInfo t=available[i];
                 int kind=t.getTrackType();
-                if(kind!=2&&kind!=3&&kind!=4)continue;
+                if(audio?kind!=2:(kind!=3&&kind!=4))continue;
                 String code=t.getLanguage();
                 String language=code==null||code.equals("und")?"Unlabelled":java.util.Locale.forLanguageTag(code.replace('_','-')).getDisplayLanguage(java.util.Locale.ENGLISH);
                 String label=(kind==2?"Audio":"Subtitles")+" · "+language+"  #"+(i+1);
@@ -39,8 +78,8 @@ public class Screen extends Activity {
                 names.add(label);indexes.add(i);
             }
             if(names.isEmpty()){notice("No selectable tracks in this source");return;}
-            names.add("Subtitles off");
-            new AlertDialog.Builder(this).setTitle("Tracks in this video").setItems(names.toArray(new String[0]),(dialog,n)->{
+            if(!audio)names.add("Subtitles off");
+            new AlertDialog.Builder(this).setTitle(audio?"Audio language":"Subtitles").setItems(names.toArray(new String[0]),(dialog,n)->{
                 try{
                     if(n==indexes.size()){
                         for(int type:new int[]{3,4}){int id=player.getSelectedTrack(type);if(id>=0)player.deselectTrack(id);}
@@ -80,9 +119,24 @@ public class Screen extends Activity {
         video=new VideoView(this);
         frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         ProgressBar wait=new ProgressBar(this);frame.addView(wait,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        tracks=new Button(this);tracks.setText("Audio & subtitles");tracks.setAllCaps(false);
-        tracks.setTextColor(Cinema.GOLD);tracks.setBackgroundColor(0xc018161e);tracks.setVisibility(View.GONE);
-        tracks.setOnClickListener(v->chooseTracks());
+        current=getIntent().getStringExtra("url");
+        tracks=new LinearLayout(this);tracks.setVisibility(View.GONE);
+        String[] labels={"Quality","Audio","Subtitles","Speed"};
+        int unit=Math.max(1,(int)getResources().getDisplayMetrics().density);
+        int side=Math.min((int)(64*getResources().getDisplayMetrics().density),getResources().getDisplayMetrics().widthPixels/5);
+        for(int i=0;i<labels.length;i++){
+            int index=i;
+            Button b=new Button(this);b.setText(labels[i]);b.setTextColor(Cinema.GOLD);
+            b.setPadding(0,0,0,0);b.setAllCaps(false);b.setTextSize(12);b.setSingleLine(true);
+            b.setAutoSizeTextTypeUniformWithConfiguration(8,13,1,2);
+            android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();
+            circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);circle.setColor(0xe6191820);
+            b.setBackgroundTintList(null);b.setBackground(circle);
+            b.setOnFocusChangeListener((v,on)->{circle.setStroke(unit*2,on?Cinema.GOLD:0);if(on)timer.removeCallbacks(hideTracks);});
+            b.setOnClickListener(v->options(index));
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(side,side);lp.leftMargin=4*unit;
+            tracks.addView(b,lp);
+        }
         FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
         corner.topMargin=(int)(32*getResources().getDisplayMetrics().density);
         corner.setMarginEnd(corner.topMargin);frame.addView(tracks,corner);
@@ -95,9 +149,9 @@ public class Screen extends Activity {
                 MediaPlayer.TrackInfo[] all=mp.getTrackInfo();
                 for(int n=0;n<all.length;n++)if(all[n].getTrackType()==2&&preferred.equals(all[n].getLanguage())){mp.selectTrack(n);break;}
             }catch(RuntimeException ignored){}
-            int pos=db.getInt(key,0);
+            int pos=pending>=0?pending:db.getInt(key,0);pending=-1;
             if(pos>0&&pos<mp.getDuration()-1000)video.seekTo(pos);
-            video.start();timer.postDelayed(save,5000);
+            if(resumeSwitch)video.start();else video.pause();if(rate!=1)speed(rate);timer.removeCallbacks(save);timer.postDelayed(save,5000);
             String sub=getIntent().getStringExtra("sub");
             if(sub!=null&&!sub.isEmpty())subtitle(sub);
         });
@@ -107,7 +161,7 @@ public class Screen extends Activity {
             Toast.makeText(this,"Playback unavailable. Check file access, codec or stream URL.",Toast.LENGTH_LONG).show();
             finish();return true;
         });
-        video.setVideoURI(Uri.parse(getIntent().getStringExtra("url")));
+        video.setVideoURI(Uri.parse(current));
         video.requestFocus();
     }
     void subtitle(String link){
@@ -136,8 +190,14 @@ public class Screen extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e){
         if(ready){
             int k=e.getKeyCode();
+            if(tracks.hasFocus()){
+                if(k==KeyEvent.KEYCODE_DPAD_DOWN||k==KeyEvent.KEYCODE_BACK){
+                    if(e.getAction()==KeyEvent.ACTION_UP){video.requestFocus();tracks.setVisibility(View.GONE);}return true;
+                }
+                return super.dispatchKeyEvent(e);
+            }
             if(k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_MENU||k==KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK){
-                if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0)chooseTracks();
+                if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){controls.hide();reveal();tracks.getChildAt(0).requestFocus();}
                 return true;
             }
             if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT){
@@ -157,9 +217,11 @@ public class Screen extends Activity {
             try{enterPictureInPictureMode(new PictureInPictureParams.Builder().build());}catch(IllegalStateException ignored){}
         }
     }
-    protected void onStart(){super.onStart();Session.entered();}
-    protected void onResume(){super.onResume();if(isFinishing())return;if(!Session.valid()){Session.lock(this);return;}Session.active();}
+    final android.os.Handler authTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable heartbeat=new Runnable(){public void run(){Cloud.check(Screen.this);authTimer.postDelayed(this,60000);}};
+    protected void onStart(){super.onStart();Session.entered();authTimer.postDelayed(heartbeat,60000);}
+    protected void onResume(){super.onResume();if(isFinishing())return;if(!Session.valid()){Session.lock(this);return;}Session.active();Cloud.check(this);}
     protected void onPause(){if(video==null){super.onPause();return;}checkpoint();if(!isInPictureInPictureMode())video.pause();super.onPause();}
-    protected void onStop(){if(video!=null){checkpoint();video.pause();}Session.left();super.onStop();}
+    protected void onStop(){authTimer.removeCallbacks(heartbeat);if(video!=null){checkpoint();video.pause();}Session.left();super.onStop();}
     protected void onDestroy(){timer.removeCallbacksAndMessages(null);if(video!=null){controls.hide();video.stopPlayback();}super.onDestroy();}
 }

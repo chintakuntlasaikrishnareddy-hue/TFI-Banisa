@@ -43,7 +43,7 @@ public class Cinema extends Activity {
     }
     GradientDrawable shape(int color,int stroke){
         GradientDrawable g=new GradientDrawable();
-        g.setCornerRadius(dp(12)); g.setColor(color);
+        g.setCornerRadius(dp(22)); g.setColor(color);
         if(stroke!=0)g.setStroke(dp(3),stroke);
         return g;
     }
@@ -142,14 +142,16 @@ public class Cinema extends Activity {
         setContentView(root);
         if(tv)menu.getChildAt(0).requestFocus();
     }
-    protected void onStart(){super.onStart();Session.entered();}
+    final android.os.Handler authTimer=new android.os.Handler(android.os.Looper.getMainLooper());
+    final Runnable heartbeat=new Runnable(){public void run(){Cloud.check(Cinema.this);authTimer.postDelayed(this,60000);}};
+    protected void onStart(){super.onStart();Session.entered();authTimer.postDelayed(heartbeat,60000);}
     protected void onResume(){
         super.onResume();
         if(isFinishing())return;
         if(!Session.valid()){Session.lock(this);return;}
-        Session.active();render();
+        Session.active();Cloud.check(this);render();
     }
-    protected void onStop(){super.onStop();Session.left();}
+    protected void onStop(){authTimer.removeCallbacks(heartbeat);super.onStop();Session.left();}
     void browse(boolean searching){
         HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
         LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
@@ -235,8 +237,9 @@ public class Cinema extends Activity {
             scroll.post(()->scroll.scrollTo(0,y));
         }));
     }
-    void play(Film f){
-        startActivity(new Intent(this,Screen.class).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+    void play(Film f){play(f,null,null);}
+    void play(Film f,String[] variants,String[] names){
+        startActivity(new Intent(this,Screen.class).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){
         String[] options={position(f)>0?"Resume playback":"Play",

@@ -1,12 +1,12 @@
-# TFI Banisa · 0.5.0 test edition
+# TFI Banisa · 0.6.0 test edition
 
-Independent Java app for Android 8+ and Android TV. This project uses native Android views, VideoView and a small Java search model. It uses local login and has no account server, advertising SDK or embedded API credentials.
+Independent Java app for Android 8+ and Android TV. This project uses native Android views, VideoView and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
 ## Changes in 0.5
 
 Sign in with the previous password first when upgrading. If it fails the new rules the app requests a replacement after verification. Avatar → Change password verifies the current password. The avatar opens three editable profiles. Edit the name, choose one of 12 emoji avatars or select Pick photo. Choosing a picture commits the name and a local 256 px center crop. No profile picture is uploaded. Emoji rendering depends on the device.
 
-Full movies are listed before shorts. Durations are based on source metadata and can differ from actual runtime. Apple TV and other OTT picks are curated title searches. They do not include subscriptions, protected media or a complete release feed. Select Audio & subtitles during playback, or press Up on a remote. Only tracks exposed by the Android player are listed. The last audio language with a known code is preferred for the active profile. Alternate dubs unavailable in the stream are not created.
+Full movies are listed before shorts. Durations are based on source metadata and can differ from actual runtime. Apple TV and other OTT picks are curated title searches. They do not include subscriptions, protected media or a complete release feed. Use separate round quality, language, subtitle and speed controls. Quality choices depend on alternate streams supplied for that title. Speed ranges from 0.5× to 2×. Only tracks exposed by the Android player are listed. The last audio language with a known code is preferred for the active profile. Alternate dubs unavailable in the stream are not created.
 
 Add-ons → Source filter defaults to Built-in only. This disables third-party manifest lookups, including previously configured providers. It does not classify the entire internet, check licensing, or block manually imported media. The user can enable manually installed add-ons for authorized sources.
 
@@ -16,11 +16,11 @@ On first launch set up one local email ID and a unique 8–256 character passwor
 
 32 features of at least 60 minutes and 18 shorts have stream URLs. Swipe below the featured film for online catalogs, 25 curated language lists and year selection. Cinemeta and Kitsu show metadata, not video access. A compatible provider is needed for those titles. Saved catalog names are separate from playable bookmarks. Search uses the selected remote provider only after a tap. Internet Archive browsing filters for public-domain labels and MPEG4. The player checks the item's label and available MP4 before attempting playback. Labels are supplied by uploaders and do not establish rights in every country. The current archive search may return duplicates, incorrect labels and unavailable files.
 
-Network services receive your IP, requests and any online search terms you send. Posters are fetched from the catalog image providers. No account password or email is sent by this app. Built-in feeds do not require installation. User-supplied add-ons remain separately removable. Cinemeta redirects are allowed to its catalog host. Titles and files may change or be unavailable in your region. This version is a test build.
+Network services receive your IP, requests and any online search terms you send. Posters are fetched from the catalog image providers. Cloud authentication sends credentials to the configured HTTPS account service. Built-in feeds do not require installation. User-supplied add-ons remain separately removable. Cinemeta redirects are allowed to its catalog host. Titles and files may change or be unavailable in your region. This version is a test build.
 
 ## Run
 
-Install the test APK or run `bash build.sh` from this folder on Linux with JDK 17, curl, sha256sum, zip, Android SDK platform 35 and Build Tools 35.0.0. Set ANDROID_HOME first. The script makes a local test key. Use a private release key for production. Different signing keys require separate installs, so back up your own catalog before uninstalling. This version has no export for profiles.
+Install the test APK or run `bash build.sh` from this folder on Linux with JDK 17, curl, sha256sum, zip, Android SDK platform 35 and Build Tools 35.0.0. Set ANDROID_HOME first. Without TFI_KEYSTORE the output is unsigned. For an update, supply the original private keystore path and TFI_STORE_PASS via the environment. The script checks the v0.5 certificate before releasing the signed file. Keep the previous installation and data intact.
 
 ## First five minutes
 
@@ -60,7 +60,7 @@ ProtocolTest requires org.json on the desktop JVM, tested with org.json:json:202
 
 ## Brand artwork
 
-The TFI wordmark uses separate T, F, I, bevel, orange play and glint paths. Edit res/drawable/monogram.xml for the header, res/drawable/foreground.xml for the adaptive foreground, res/drawable/brand_base.xml for the faceted base and res/drawable/banner.xml for TV. res/drawable-v26/ticket.xml composes the two launcher layers. No raster logo.
+The launcher layers and TV banner are solid black.
 
 ## Starter film credits
 

@@ -46,6 +46,10 @@ final class Profiles {
             h.startActivity(new Intent(h,Access.class).putExtra("change",true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         }));
+        if(!Cloud.token.isEmpty()){
+            if(Cloud.id.startsWith("+"))outer.addView(h.button("Verify alert email",()->{dialog.dismiss();Cloud.link(h);}));
+            outer.addView(h.button("Sign out everywhere",()->{dialog.dismiss();Cloud.signOut(h);}));
+        }
         outer.addView(h.button("Lock & sign out",()->{dialog.dismiss();Session.lock(h);}));
         dialog.show();
     }

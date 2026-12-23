@@ -37,6 +37,10 @@ public class Access extends Activity {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         vault=getSharedPreferences("local_access",0);setup=!vault.contains("hash");
+        if(!Cloud.endpoint(this).isEmpty()&&(setup||getSharedPreferences("cloud",0).contains("bound"))){
+            Cloud.form(this,getIntent().getBooleanExtra("change",false)?"recover":"login");return;
+        }
+        if(setup||getSharedPreferences("cloud",0).contains("bound")){setContentView(text("Registration requires the configured verification service.",18,Cinema.PAPER));return;}
         form();
     }
     void form(){
@@ -124,6 +128,7 @@ public class Access extends Activity {
                     if(ok&&!setup&&(!strong||getIntent().getBooleanExtra("change",false))){
                         verifiedId=id;changing=true;setup=true;form();status.setText("Set a new password to continue.");return;
                     }
+                    if(ok&&!Cloud.endpoint(this).isEmpty()){Cloud.form(this,"register");return;}
                     if(ok){Session.active();startActivity(new Intent(this,Cinema.class));finish();}
                     else{status.setText("Login failed. Check your email and app password.");submit.setEnabled(true);}
                 });

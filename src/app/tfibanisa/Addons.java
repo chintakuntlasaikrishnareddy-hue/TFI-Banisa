@@ -140,7 +140,12 @@ final class Addons {
                 labels.add("Save a stream to My media…");
                 new AlertDialog.Builder(host).setTitle("Play · "+title).setItems(labels.toArray(new String[0]),(a,j)->{
                     if(j<links.size()){
-                        host.play(new Film(title,"",0,links.get(j).optString("url"),""));
+                        String[] variants=new String[links.size()],qualities=new String[links.size()];
+                        for(int k=0;k<links.size();k++){
+                            variants[k]=links.get(k).optString("url");
+                            qualities[k]=labels.get(k);
+                        }
+                        host.play(new Film(title,"",0,variants[j],""),variants,qualities);
                     }else{
                         String[] choices=labels.subList(0,links.size()).toArray(new String[0]);
                         new AlertDialog.Builder(host).setTitle("Save · "+title).setItems(choices,
