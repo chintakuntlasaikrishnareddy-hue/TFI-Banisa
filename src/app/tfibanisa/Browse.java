@@ -209,7 +209,12 @@ final class Browse {
         for(Film f:h.films)if(Scout.clean(f.title).contains(Scout.clean(q))&&s.found<16){
             s.row(f.title,"My library   ·   "+h.info(f),()->detail(f));s.found++;
         }
-        catalog(s,Discover.C,"movie","top",q,"Movies");
+        JSONObject known=MovieSearch.offline(q);
+        if(known!=null){
+            s.seen.add(Discover.C+"|movie|"+MovieSearch.ENE);
+            s.row("ENE Repeat","Movie · 2026",()->title(Discover.C,"movie",known));s.found++;
+        }
+        catalog(s,Discover.C,"movie","top",MovieSearch.canonical(q),"Movies");
         catalog(s,Discover.C,"series","top",q,"Series");
         catalog(s,Discover.K,"anime","kitsu-anime-list",q,"Anime");
         if(!h.addons.restricted())for(String u:h.addons.installed()){

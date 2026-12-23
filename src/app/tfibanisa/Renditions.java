@@ -7,6 +7,11 @@ final class Renditions {
     }
     static int[] heights(String url){
         switch(url){
+            case "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3c/Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm/Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm.480p.vp9.webm": return new int[]{240,480};
+            case "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Jayasimha_%281955%29.webm/Jayasimha_%281955%29.webm.480p.vp9.webm": return new int[]{240,480};
+            case "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/51/Kanyasulkam_%281955%29.webm/Kanyasulkam_%281955%29.webm.480p.vp9.webm": return new int[]{240,480};
+            case "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/Bhoo_Kailas_%281940%29.webm/Bhoo_Kailas_%281940%29.webm.480p.vp9.webm": return new int[]{240,480};
+            case "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/Swarga_Seema_%281945%29.webm/Swarga_Seema_%281945%29.webm.480p.vp9.webm": return new int[]{240,480};
             case "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a5/Spring_-_Blender_Open_Movie.webm/Spring_-_Blender_Open_Movie.webm.480p.vp9.webm": return new int[]{360,480,720,1080};
             case "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7a/Charge_-_Blender_Open_Movie-full_movie.webm/Charge_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm": return new int[]{480,720,1080};
             case "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/76/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm/Sprite_Fright_-_Blender_Open_Movie-full_movie.webm.480p.vp9.webm": return new int[]{360,480,720,1080};

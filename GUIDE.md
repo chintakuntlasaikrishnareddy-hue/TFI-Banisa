@@ -14,7 +14,7 @@ Add-ons → Source filter defaults to Built-in only. This disables third-party m
 
 On first launch set up one local email ID and a unique 8–256 character password with uppercase, lowercase, a number and at least two ASCII punctuation symbols. Do not enter your email provider password. The address is a local identifier. There is no mailbox verification, cloud account, email recovery or cross-device sync. A per-install random salt and a PBKDF2-HMAC-SHA256 verifier are kept in app preferences. This gates the UI and does not encrypt files. The three profiles share the same login. Avatar → Lock and sign out ends the session. Returning after two minutes away from the app requires login. Playing in picture-in-picture still counts as visible. Clearing Android app data erases the login and library.
 
-32 features of at least 60 minutes and 18 shorts have stream URLs. Swipe below the featured film for online catalogs, 25 curated language lists and year selection. Cinemeta and Kitsu show metadata, not video access. A compatible provider is needed for those titles. Saved catalog names are separate from playable bookmarks. Search uses the selected remote provider only after a tap. Internet Archive browsing filters for public-domain labels and MPEG4. The player checks the item's label and available MP4 before attempting playback. Labels are supplied by uploaders and do not establish rights in every country. The current archive search may return duplicates, incorrect labels and unavailable files.
+37 features of at least 60 minutes and 18 shorts have stream URLs. Swipe below the featured film for online catalogs, 25 curated language lists and year selection. Cinemeta and Kitsu show metadata, not video access. A compatible provider is needed for those titles. Saved catalog names are separate from playable bookmarks. Search uses the selected remote provider only after a tap. Internet Archive browsing filters for public-domain labels and MPEG4. The player checks the item's label and available MP4 before attempting playback. Labels are supplied by uploaders and do not establish rights in every country. The current archive search may return duplicates, incorrect labels and unavailable files.
 
 Network services receive your IP, requests and any online search terms you send. Posters are fetched from the catalog image providers. Cloud authentication sends credentials to the configured HTTPS account service. Built-in feeds do not require installation. User-supplied add-ons remain separately removable. Cinemeta redirects are allowed to its catalog host. Titles and files may change or be unavailable in your region. This version is a test build.
 
@@ -166,3 +166,15 @@ Find streams sends the content ID to enabled stream providers in parallel. Resul
 Choose Check sources on an OTT movie or select an episode. The app checks linked files, the library and enabled compatible stream providers. A catalog entry only supplies metadata. Provider availability and playable video rights are separate. No provider is enabled automatically. A third-party manifest requires explicit consent if the built-in filter is active.
 
 Use Link a video file to remember a device file per profile. Unlink keeps the original file. Imported catalog rows may specify an optional imdbId such as tt34515768 for O.M. Operation Mole. Exact IDs take precedence over title matching. Where IDs are absent the app compares normalized titles and checks years when both are known. Matching links still depend on the source being accessible. Run SourceMatchTest with assertions enabled and org.json on the desktop classpath.
+
+## Preview 0.6.6
+
+Typing at least three characters in Search now requests movie matches from Cinemeta after a half-second pause. While typing, only that movie catalog is queried online. Search All still requires submission for additional catalogs and enabled custom providers. A failed lookup and a successful empty lookup show different messages. ENE Repeat (2026, tt37501891) has a local catalog entry for offline discovery. This entry does not include Netflix playback.
+
+The first Home row contains full Telugu films hosted on Wikimedia Commons. The poster thumbnails are included locally. Video playback uses the 240p or 480p WebM streams. See the source pages for credits and rights information.
+
+- [Bhoo Kailas (1940)](https://commons.wikimedia.org/wiki/File:Bhoo_Kailas_%281940%29.webm)
+- [Jayasimha (1955)](https://commons.wikimedia.org/wiki/File:Jayasimha_%281955%29.webm)
+- [Kanyasulkam (1955)](https://commons.wikimedia.org/wiki/File:Kanyasulkam_%281955%29.webm)
+- [Missamma Full Length Telugu Movie -- N. T. Rama Rao, A. Nageswara Rao, Jamuna, Savitri](https://commons.wikimedia.org/wiki/File:Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm)
+- [Swarga Seema (1945)](https://commons.wikimedia.org/wiki/File:Swarga_Seema_%281945%29.webm)

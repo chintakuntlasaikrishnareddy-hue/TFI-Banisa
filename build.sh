@@ -34,7 +34,7 @@ digest=6d3429304baf8e759733d6470d8a66d3390ef6f7234f59fec44941b99cf2612a
 if [[ "${TFI_PREVIEW:-0}" == 1 ]]; then
   manifest="$out/AndroidManifest.xml"
   bash preview-manifest.sh > "$manifest"
-  name=TFI-Banisa-Preview-0.6.5
+  name=TFI-Banisa-Preview-0.6.6
   digest=dade82e3d7a0607a77a86c33a1c30c6616f73ec682d7d8e977d82a21405a6541
 fi
 "$bt/aapt2" link -A "$out/art" -I "$android" --manifest "$manifest" -o "$out/raw.apk" "$out/res.zip"

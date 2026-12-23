@@ -120,6 +120,16 @@ final class Film {
             "https://archive.org/download/CC_1917_10_22_TheAdventurer/CC_1917_10_22_TheAdventurer_512kb.mp4"));
         list.add(feature("Steamboat Willie",1928,"classic cartoon animation","Cartoon","7m","pd3.jpg",
             "https://archive.org/download/SteamboatWillie/Steamboat%20Willie.mp4"));
+        list.add(feature("Missamma",1955,"Telugu classic మిస్సమ్మ NTR ANR Savitri","Comedy","166m","teMiss.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/3c/Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm/Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm.480p.vp9.webm"));
+        list.add(feature("Jayasimha",1955,"Telugu classic జయసింహ NTR","Adventure","165m","teJaya.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a4/Jayasimha_%281955%29.webm/Jayasimha_%281955%29.webm.480p.vp9.webm"));
+        list.add(feature("Kanyasulkam",1955,"Telugu classic కన్యాశుల్కం NTR Savitri","Drama","168m","teKany.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/51/Kanyasulkam_%281955%29.webm/Kanyasulkam_%281955%29.webm.480p.vp9.webm"));
+        list.add(feature("Bhoo Kailas",1940,"Telugu classic భూకైలాస్ Bhookailas","Mythology","148m","teBhoo.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/Bhoo_Kailas_%281940%29.webm/Bhoo_Kailas_%281940%29.webm.480p.vp9.webm"));
+        list.add(feature("Swarga Seema",1945,"Telugu classic స్వర్గసీమ Swargaseema","Drama","117m","teSwar.jpg",
+            "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/Swarga_Seema_%281945%29.webm/Swarga_Seema_%281945%29.webm.480p.vp9.webm"));
         return list;
     }
     static List<Film> read(String json,boolean local)throws Exception{

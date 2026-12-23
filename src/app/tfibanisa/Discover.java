@@ -53,7 +53,7 @@ final class Discover {
         String[][] sets={
             {"Apple TV · films","F1 The Movie","CODA","The Gorge","Greyhound","Finch","Wolfwalkers","The Family Plan","Killers of the Flower Moon","Luck","Spirited","Fly Me to the Moon","Napoleon"},
             {"Apple TV · series","Severance","Ted Lasso","Silo","Foundation","Slow Horses","For All Mankind","Shrinking","Pachinko","Dark Matter","The Morning Show","Monarch: Legacy of Monsters","Pluribus"},
-            {"Netflix · films","O.M. Operation Mole","RRR","The Irishman","Extraction","Klaus","The Mitchells vs the Machines","The Gray Man"},
+            {"Netflix · films","ENE Repeat","O.M. Operation Mole","RRR","The Irishman","Extraction","Klaus","The Mitchells vs the Machines","The Gray Man"},
             {"Prime Video · series","The Family Man","Mirzapur","Panchayat","Reacher","Fallout","The Boys"},
             {"Anime · series","One Piece","Naruto","Attack on Titan","Demon Slayer","Jujutsu Kaisen","Death Note","Frieren","Spy x Family"},
             {"Anime · movies","Your Name","Spirited Away","Suzume","A Silent Voice","Princess Mononoke","Akira","The Boy and the Heron"}
@@ -105,6 +105,7 @@ final class Discover {
         });
     }
     void search(String term,int type){
+        if(MovieSearch.repeat(term)){h.browser.title(C,"movie",MovieSearch.offline(term));return;}
         if(Cinema.isMole(term)){h.mole();return;}
         if(term.trim().replace(" ","").matches("(?i)appletv[+]?")){platform(0);return;}
         if(term.trim().isEmpty()){h.toast("Enter a title first");return;}

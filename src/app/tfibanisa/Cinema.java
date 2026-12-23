@@ -20,7 +20,7 @@ public class Cinema extends Activity {
     final Addons addons=new Addons(this);
     final Browse browser=new Browse(this);
     final Discover discover=new Discover(this);
-    protected void onDestroy(){browser.pool.shutdownNow();discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
+    protected void onDestroy(){cancelLookup();browser.pool.shutdownNow();discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
     int mode,profile,limit=40;
     SharedPreferences db;
@@ -107,7 +107,7 @@ public class Cinema extends Activity {
         search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
         search.setPadding(dp(14),0,dp(12),0);
         query=new EditText(this);query.setSingleLine();query.setTextSize(15);
-        query.setHint("Movies, series, anime…");query.setHintTextColor(MUTED);
+        query.setHint("Search movies online…");query.setHintTextColor(MUTED);
         query.setTextColor(PAPER);query.setPadding(dp(13),0,dp(10),0);
         query.setBackground(shape(0xff211f26,0));
         query.setOnFocusChangeListener((v,on)->v.setBackground(shape(0xff211f26,on?GOLD:0)));
@@ -140,6 +140,10 @@ public class Cinema extends Activity {
         if(!tv)body.addView(menu,-1,dp(66));
         query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         query.setOnEditorActionListener((input,action,event)->{
+            if(MovieSearch.repeat(query.getText().toString())){
+                ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
+                browser.title(Discover.C,"movie",MovieSearch.offline(query.getText().toString()));return true;
+            }
             if(isMole(query.getText().toString())){mole();return true;}
             if(query.getText().toString().replace(" ","").matches("(?i)appletv[+]?")){
                 ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
@@ -227,7 +231,54 @@ public class Cinema extends Activity {
                 else{names.remove(i);db.edit().putStringSet(pref,new TreeSet<>(names)).apply();render();}
             }))));
     }
+    final Handler searchHandler=new Handler(Looper.getMainLooper());
+    Runnable delayedLookup;
+    java.util.concurrent.Future<?> lookup;
+    int generation;
+    void cancelLookup(){
+        generation++;
+        if(delayedLookup!=null)searchHandler.removeCallbacks(delayedLookup);
+        if(lookup!=null)lookup.cancel(true);
+    }
+    void movieMatches(LinearLayout results,List<JSONObject> hits){
+        results.removeAllViews();
+        for(JSONObject movie:hits.subList(0,Math.min(8,hits.size()))){
+            String title=movie.optString("name"),year=movie.optString("releaseInfo","");
+            TextView result=button(title+(year.isEmpty()?"":"   ·   "+year)+"   ›",
+                ()->browser.title(Discover.C,"movie",movie));
+            result.setTextColor(GOLD);result.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            result.getLayoutParams().width=-1;results.addView(result);
+        }
+    }
+    void inlineSearch(String text){
+        if(text.trim().length()<3||isMole(text)||text.replace(" ","").matches("(?i)appletv[+]?"))return;
+        int token=generation;
+        LinearLayout box=stack(false);box.setPadding(dp(12),dp(6),dp(12),dp(6));
+        TextView status=label("Searching movies…",13,MUTED);
+        LinearLayout results=stack(false);box.addView(status);box.addView(results);panel.addView(box,-1,-2);
+        movieMatches(results,MovieSearch.merge(text,Collections.emptyList()));
+        delayedLookup=()->{
+            if(token!=generation||isDestroyed()||isFinishing())return;
+            lookup=browser.pool.submit(()->{
+                List<JSONObject> remote=null;
+                try{
+                    String url=LibraryFeed.url(Discover.C,"movie","top","search="+Protocol.part(MovieSearch.canonical(text)),0);
+                    remote=Protocol.rows(Protocol.fetch(url),"metas");
+                }catch(Exception ignored){}
+                boolean failed=remote==null;
+                List<JSONObject> hits=MovieSearch.merge(text,failed?Collections.emptyList():remote);
+                runOnUiThread(()->{
+                    if(token!=generation||isDestroyed()||isFinishing()||search.getVisibility()!=View.VISIBLE)return;
+                    status.setText(MovieSearch.status(hits.size(),failed));
+                    if(!MovieSearch.repeat(text)||hits.size()!=1)movieMatches(results,hits);
+                    if(failed)box.addView(button("Retry movie search",this::render));
+                });
+            });
+        };
+        searchHandler.postDelayed(delayedLookup,500);
+    }
     void render(){
+        cancelLookup();
         String q=Scout.clean(query.getText().toString()), mood=Scout.mood(q);
         List<Film> choices=new ArrayList<>(), favorites=new ArrayList<>();
         for(Film f:films)if(saved(f)||position(f)>0)favorites.add(f);
@@ -250,6 +301,9 @@ public class Cinema extends Activity {
             }
             List<Film> features=new ArrayList<>(),shorts=new ArrayList<>();
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
+            List<Film> telugu=new ArrayList<>();
+            for(Film film:features)if(film.tags.startsWith("Telugu "))telugu.add(film);
+            rail("Telugu movies  ·  Full length",telugu);
             if(!features.isEmpty())hero(features.get(0));
             browse(false);
             rail("Continue watching",resume);
@@ -280,11 +334,14 @@ public class Cinema extends Activity {
             credits.setPadding(dp(18),dp(24),dp(18),dp(30));panel.addView(credits);
             return;
         }
-        if(search.getVisibility()==View.VISIBLE)browse(true);
+        if(search.getVisibility()==View.VISIBLE){
+            inlineSearch(query.getText().toString());
+            browse(true);
+        }
         if(mode==2)watchlist();
         section(search.getVisibility()==View.VISIBLE?(mood.isEmpty()?"Library search":"Mood · "+mood):tabs[mode]);
         if(mode==1&&favorites.isEmpty())panel.addView(label("Save a film to personalize your picks.",14,MUTED));
-        if(choices.isEmpty())panel.addView(label("No titles here yet. Use + to add a video or stream.",15,PAPER));
+        if(choices.isEmpty())panel.addView(label(search.getVisibility()==View.VISIBLE?"No matching files in your library.":"No titles here yet. Use + to add a video or stream.",15,PAPER));
         int cols=tv?4:getResources().getConfiguration().screenWidthDp>=600?3:2;
         LinearLayout row=null;
         for(int i=0;i<Math.min(limit,choices.size());i++){
@@ -342,7 +399,7 @@ public class Cinema extends Activity {
     }
     void toggleSearch(){
         if(search.getVisibility()==View.VISIBLE){
-            query.setText("");search.setVisibility(View.GONE);
+            search.setVisibility(View.GONE);query.setText("");
             ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
         }else{
             mode=0;highlight();search.setVisibility(View.VISIBLE);query.requestFocus();render();

@@ -4,8 +4,8 @@ import java.nio.file.*;
 public class CatalogTest {
     public static void main(String[] args)throws Exception{
         List<Film> films=Film.collection();
-        assert films.size()==50;
-        assert films.stream().filter(Film::full).count()==32;
+        assert films.size()==55;
+        assert films.stream().filter(Film::full).count()==37;
         Set<String> urls=new HashSet<>();
         String art=new String(Files.readAllBytes(Paths.get("artwork.lock")),"UTF-8");
         for(Film f:films){
@@ -19,10 +19,10 @@ public class CatalogTest {
             if(sizes==null)continue;
             adaptive++;
             assert Arrays.binarySearch(sizes,480)>=0;
-            assert Arrays.binarySearch(sizes,1080)>=0;
+            assert Arrays.binarySearch(sizes,f.tags.startsWith("Telugu ")?240:1080)>=0;
             variants+=sizes.length-1;
         }
-        assert adaptive==15 && variants==32;
+        assert adaptive==20 && variants==37;
         assert Renditions.target(500000)==360 && Renditions.target(1700000)==480;
         assert Renditions.target(3000000)==720 && Renditions.target(6000000)==1080;
         String src=new String(Files.readAllBytes(Paths.get("src/app/tfibanisa/Cinema.java")),"UTF-8");

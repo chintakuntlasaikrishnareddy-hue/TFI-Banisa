@@ -8,6 +8,7 @@ final class SourceMatch {
         String text=Scout.clean(raw.replaceFirst("(?i)[.](mp4|mkv|m4v|webm|mov|avi)$",""));
         text=text.replaceFirst(" (?:19|20)[0-9]{2}(?: (?:2160p|1080p|720p|480p))?$","")
             .replaceFirst(" (?:2160p|1080p|720p|480p)$","");
+        if(MovieSearch.repeat(text))return "ene repeat";
         if(text.equals("o m operation mole")||text.equals("om operation mole"))return "operation mole";
         return text;
     }
