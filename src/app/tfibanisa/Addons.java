@@ -41,12 +41,29 @@ final class Addons {
              host.db.edit().putBoolean("builtinsOnly",i==0).apply();dialog.dismiss();menu();
           }).show();
     }
+    boolean enabled(String u){return !host.db.getBoolean("disabled:"+u,false)&&(!restricted()||demo.equals(u));}
+    boolean supports(String url,String type,String id){
+        if(!enabled(url)||!host.db.getBoolean("streams:"+url,false))return false;
+        String rules=host.db.getString("rules:"+url,"");
+        if(rules.isEmpty())return true;
+        try{return Channels.supports(new JSONObject(rules),type,id);}catch(Exception e){return false;}
+    }
     void menu(){
-        host.discover.list("Add-ons",new String[]{"Cinemeta · movies and series","Kitsu · anime","Internet Archive · films","Internet Archive · cartoons","TFI trailers","Install or manage providers","Source filter · "+(restricted()?"Built-in only":"Custom allowed")},i->{
-            if(i==0)host.discover.list("Cinemeta",new String[]{"Latest films","Popular series","Animated films","Year"},j->host.discover.choose(new int[]{0,1,5,6}[j]));
-            else if(i<=3)host.discover.choose(new int[]{0,2,8,9}[i]);
-            else if(i==4)inspect(demo,true);else if(i==6)filter();else manageInstalled();
-        });
+        Browse.Sheet sheet=host.browser.new Sheet("Add-ons","LIBRARY & SOURCES");
+        sheet.row("Watch free","Direct videos · Full films and shorts",host.hub::free);
+        sheet.row("Platform directory","Curated picks · 10 services",host.hub::directory);
+        sheet.row("TVmaze","Global episode schedule",()->host.hub.day(java.time.LocalDate.now()));
+        sheet.row("Cinemeta","Movies and series",()->host.discover.list("Cinemeta",new String[]{"Films","Series","Animation","Year"},j->host.discover.choose(new int[]{0,1,5,6}[j])));
+        sheet.row("Kitsu","Anime and animated films",()->host.discover.choose(2));
+        sheet.row("Internet Archive","Public-domain film catalog",()->host.discover.choose(8));
+        sheet.row("Classic cartoons","Internet Archive",()->host.discover.choose(9));
+        sheet.row("TFI trailers","Blender Foundation",()->inspect(demo,true));
+        sheet.row("Install or manage providers",installed().size()+" installed",()->{sheet.dialog.dismiss();manageInstalled();});
+        sheet.row("Source filter",restricted()?"Built-in only":"Custom allowed",()->{sheet.dialog.dismiss();filter();});
+        for(String url:installed()){
+            String state=enabled(url)?"Enabled":"Inactive";
+            sheet.row(name(url),state+"   ·   "+(host.db.getBoolean("streams:"+url,false)?"Streams":"Catalog"),()->{sheet.dialog.dismiss();manage(url);});
+        }
     }
     void manageInstalled(){
         List<String> urls=new ArrayList<>(installed());
@@ -67,11 +84,14 @@ final class Addons {
         }).show();
     }
     void manage(String u){
-        new AlertDialog.Builder(host).setTitle(name(u)).setItems(new String[]{"Browse / refresh","Remove add-on"},(d,i)->{
+        new AlertDialog.Builder(host).setTitle(name(u)).setItems(new String[]{"Browse / refresh",host.db.getBoolean("disabled:"+u,false)?"Enable":"Disable","Remove add-on"},(d,i)->{
             if(i==0)inspect(u,true);
+            else if(i==1){
+                host.db.edit().putBoolean("disabled:"+u,!host.db.getBoolean("disabled:"+u,false)).apply();menu();
+            }
             else{
                 Set<String> urls=installed();urls.remove(u);
-                host.db.edit().putStringSet("providers",urls).remove("provider:"+u).remove("streams:"+u).apply();
+                host.db.edit().putStringSet("providers",urls).remove("provider:"+u).remove("streams:"+u).remove("disabled:"+u).remove("rules:"+u).apply();
                 host.toast("Add-on removed");menu();
             }
         }).show();
@@ -90,10 +110,11 @@ final class Addons {
             List<JSONObject> cats=Protocol.catalogs(m);
             boolean streams=Protocol.streams(m);
             if(cats.isEmpty()&&!streams){host.toast("No compatible resources");return;}
+            JSONObject rules=new JSONObject(m,new String[]{"resources","types","idPrefixes"});
             Runnable commit=()->{
                 Set<String> urls=installed();urls.add(url);
                 host.db.edit().putStringSet("providers",urls).putString("provider:"+url,title)
-                    .putBoolean("streams:"+url,streams).apply();
+                    .putBoolean("streams:"+url,streams).putString("rules:"+url,rules.toString()).apply();
                 catalogs(url,cats);
             };
             if(known){commit.run();return;}

@@ -174,7 +174,7 @@ final class Browse {
         for(String url:h.addons.installed()){
             if(h.addons.restricted()&&!url.equals(Addons.demo))continue;
             if(url.equals(Addons.demo)&&!id.equals("tfisintel"))continue;
-            if(!h.db.getBoolean("streams:"+url,false))continue;
+            if(!h.addons.supports(url,type,id))continue;
             String provider=h.addons.name(url);
             s.run(()->Protocol.rows(Protocol.fetch(Protocol.endpoint(url,"stream",type,id)),"streams"),items->{
                 List<JSONObject> subset=new ArrayList<>();
@@ -209,8 +209,15 @@ final class Browse {
         for(Film f:h.films)if(Scout.clean(f.title).contains(Scout.clean(q))&&s.found<16){
             s.row(f.title,"My library   ·   "+h.info(f),()->detail(f));s.found++;
         }
+        String service=Channels.channel(q);
+        for(JSONObject entry:h.hub.entries){
+            if(!entry.optString("service").equals(service)&&!Scout.clean(entry.optString("name")).contains(Scout.clean(q)))continue;
+            String id=entry.optString("id");
+            if(!id.isEmpty()&&!s.seen.add(Discover.C+"|"+entry.optString("type")+"|"+id))continue;
+            s.row(entry.optString("name"),entry.optString("service")+" · "+entry.optString("type"),()->h.hub.select(entry));s.found++;
+        }
         JSONObject known=MovieSearch.offline(q);
-        if(known!=null){
+        if(known!=null&&!s.seen.contains(Discover.C+"|movie|"+MovieSearch.ENE)){
             s.seen.add(Discover.C+"|movie|"+MovieSearch.ENE);
             s.row("ENE Repeat","Movie · 2026",()->title(Discover.C,"movie",known));s.found++;
         }
@@ -218,9 +225,9 @@ final class Browse {
         catalog(s,Discover.C,"series","top",q,"Series");
         catalog(s,Discover.K,"anime","kitsu-anime-list",q,"Anime");
         if(!h.addons.restricted())for(String u:h.addons.installed()){
-            if(u.equals(Addons.demo))continue;
+            if(u.equals(Addons.demo)||!h.addons.enabled(u))continue;
             s.run(()->Protocol.catalogs(Protocol.fetch(u)),cats->{
-                for(JSONObject c:cats)if(Protocol.searchable(c)&&!h.addons.restricted()&&h.addons.installed().contains(u))
+                for(JSONObject c:cats)if(Protocol.searchable(c)&&h.addons.enabled(u)&&h.addons.installed().contains(u))
                     catalog(s,u,c.optString("type"),c.optString("id"),q,h.addons.name(u));
             });
         }

@@ -50,23 +50,7 @@ final class Discover {
         });
     }
     void platform(int group){
-        String[][] sets={
-            {"Apple TV · films","F1 The Movie","CODA","The Gorge","Greyhound","Finch","Wolfwalkers","The Family Plan","Killers of the Flower Moon","Luck","Spirited","Fly Me to the Moon","Napoleon"},
-            {"Apple TV · series","Severance","Ted Lasso","Silo","Foundation","Slow Horses","For All Mankind","Shrinking","Pachinko","Dark Matter","The Morning Show","Monarch: Legacy of Monsters","Pluribus"},
-            {"Netflix · films","ENE Repeat","O.M. Operation Mole","RRR","The Irishman","Extraction","Klaus","The Mitchells vs the Machines","The Gray Man"},
-            {"Prime Video · series","The Family Man","Mirzapur","Panchayat","Reacher","Fallout","The Boys"},
-            {"Anime · series","One Piece","Naruto","Attack on Titan","Demon Slayer","Jujutsu Kaisen","Death Note","Frieren","Spy x Family"},
-            {"Anime · movies","Your Name","Spirited Away","Suzume","A Silent Voice","Princess Mononoke","Akira","The Boy and the Heron"}
-        };
-        List<String> names=new ArrayList<>();List<Integer> kinds=new ArrayList<>();
-        for(int i=group==0?0:2;i<(group==0?2:sets.length);i++){
-            int kind=i==4?2:i==1||i==3?1:0;
-            for(int j=1;j<sets[i].length;j++){
-                names.add(sets[i][j]+"  ·  "+sets[i][0]);kinds.add(kind);
-            }
-        }
-        list(group==0?"Apple TV · Catalog":"OTT & anime · Catalog",names.toArray(new String[0]),i->
-            search(names.get(i).split("  ·  ")[0],kinds.get(i)));
+        if(group==0)h.hub.open("Apple TV");else h.hub.directory();
     }
     void choose(int i){
         switch(i){
@@ -105,6 +89,7 @@ final class Discover {
         });
     }
     void search(String term,int type){
+        if(!Channels.channel(term).isEmpty()){h.hub.open(Channels.channel(term));return;}
         if(MovieSearch.repeat(term)){h.browser.title(C,"movie",MovieSearch.offline(term));return;}
         if(Cinema.isMole(term)){h.mole();return;}
         if(term.trim().replace(" ","").matches("(?i)appletv[+]?")){platform(0);return;}

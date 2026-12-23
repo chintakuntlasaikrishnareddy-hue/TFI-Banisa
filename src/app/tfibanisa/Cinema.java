@@ -22,6 +22,7 @@ public class Cinema extends Activity {
     final Discover discover=new Discover(this);
     protected void onDestroy(){cancelLookup();browser.pool.shutdownNow();discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
+    Hub hub;
     int mode,profile,limit=40;
     SharedPreferences db;
     LinearLayout panel;
@@ -84,7 +85,7 @@ public class Cinema extends Activity {
         db=getSharedPreferences("shelf",0);profile=db.getInt("profile",1);
         tv=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_TYPE_MASK)==Configuration.UI_MODE_TYPE_TELEVISION;
         if(!Session.valid()){Session.lock(this);return;}
-        load();
+        hub=new Hub(this);load();
         LinearLayout root=stack(false);
         root.setBackgroundColor(DARK);
         root.setOnApplyWindowInsetsListener((v,in)->{
@@ -140,6 +141,11 @@ public class Cinema extends Activity {
         if(!tv)body.addView(menu,-1,dp(66));
         query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         query.setOnEditorActionListener((input,action,event)->{
+            String service=Channels.channel(query.getText().toString());
+            if(!service.isEmpty()){
+                ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
+                hub.open(service);return true;
+            }
             if(MovieSearch.repeat(query.getText().toString())){
                 ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
                 browser.title(Discover.C,"movie",MovieSearch.offline(query.getText().toString()));return true;
@@ -199,6 +205,10 @@ public class Cinema extends Activity {
         HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
         LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
         String term=query.getText().toString().trim().replace(" ","");
+        String channel=Channels.channel(term);
+        if(searching&&!channel.isEmpty()){
+            panel.addView(button(channel+"   ·   Browse catalog   ›",()->hub.open(channel)));return;
+        }
         if(searching&&isMole(term)){
             panel.addView(button("O.M. Operation Mole   ·   Sources   ›",this::mole));return;
         }
@@ -251,7 +261,7 @@ public class Cinema extends Activity {
         }
     }
     void inlineSearch(String text){
-        if(text.trim().length()<3||isMole(text)||text.replace(" ","").matches("(?i)appletv[+]?"))return;
+        if(text.trim().length()<3||!Channels.channel(text).isEmpty()||isMole(text)||text.replace(" ","").matches("(?i)appletv[+]?"))return;
         int token=generation;
         LinearLayout box=stack(false);box.setPadding(dp(12),dp(6),dp(12),dp(6));
         TextView status=label("Searching movies…",13,MUTED);
@@ -303,10 +313,11 @@ public class Cinema extends Activity {
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
             List<Film> telugu=new ArrayList<>();
             for(Film film:features)if(film.tags.startsWith("Telugu "))telugu.add(film);
+            hub.strip();
+            rail("Continue watching",resume);
             rail("Telugu movies  ·  Full length",telugu);
             if(!features.isEmpty())hero(features.get(0));
             browse(false);
-            rail("Continue watching",resume);
             HorizontalScrollView spot=new HorizontalScrollView(this);spot.setHorizontalScrollBarEnabled(false);
             LinearLayout strip=stack(true);strip.setPadding(dp(14),dp(6),dp(14),dp(4));
             section("Spotlight");

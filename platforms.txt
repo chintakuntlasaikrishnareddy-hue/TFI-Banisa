@@ -1,0 +1,93 @@
+Netflix|movie|tt37501891|ENE Repeat|2026
+Netflix|movie|tt34515768|O.M: Operation Mole|2026
+Netflix|movie|tt8178634|RRR|2022
+Netflix|movie|tt4729430|Klaus|2019
+Netflix|movie|tt8936646|Extraction|2020
+Netflix|movie|tt1649418|The Gray Man|2022
+Netflix|movie|tt1302006|The Irishman|2019
+Netflix|series|tt4574334|Stranger Things|2016
+Netflix|series|tt10919420|Squid Game|2021
+Netflix|series|tt13443470|Wednesday|2022
+Netflix|series|tt13918776|The Night Agent|2023
+Netflix|series|tt9398466|Delhi Crime|2019
+Prime Video|series|tt9544034|The Family Man|2019
+Prime Video|series|tt6473300|Mirzapur|2018
+Prime Video|series|tt12004706|Panchayat|2020
+Prime Video|series|tt12637874|Fallout|2024
+Prime Video|series|tt9288030|Reacher|2022
+Prime Video|series|tt1190634|The Boys|2019
+Prime Video|series|tt15477488|Farzi|2023
+Prime Video|series|tt9680440|Paatal Lok|2020
+Prime Video|movie|tt13357520|Heads of State|2025
+Prime Video|movie|tt9777666|The Tomorrow War|2021
+Prime Video|movie|tt3359350|Road House|2024
+Prime Video|movie|tt9466114|The Idea of You|2024
+Apple TV|movie|tt16311594|F1: The Movie|2025
+Apple TV|movie|tt10366460|CODA|2021
+Apple TV|movie|tt13654226|The Gorge|2025
+Apple TV|movie|tt6048922|Greyhound|2020
+Apple TV|movie|tt3420504|Finch|2021
+Apple TV|movie|tt5198068|Wolfwalkers|2020
+Apple TV|movie|tt16431870|The Family Plan|2023
+Apple TV|movie|tt5537002|Killers of the Flower Moon|2023
+Apple TV|movie|tt7214954|Luck|2022
+Apple TV|movie|tt10999120|Spirited|2022
+Apple TV|movie|tt1896747|Fly Me to the Moon|2024
+Apple TV|movie|tt13287846|Napoleon|2023
+Apple TV|series|tt11280740|Severance|2022
+Apple TV|series|tt10986410|Ted Lasso|2020
+Apple TV|series|tt14688458|Silo|2023
+Apple TV|series|tt0804484|Foundation|2021
+Apple TV|series|tt5875444|Slow Horses|2022
+Apple TV|series|tt7772588|For All Mankind|2019
+Apple TV|series|tt15677150|Shrinking|2023
+Apple TV|series|tt8888462|Pachinko|2022
+Apple TV|series|tt19231492|Dark Matter|2024
+Apple TV|series|tt7203552|The Morning Show|2019
+Apple TV|series|tt17220216|Monarch: Legacy of Monsters|2023
+Apple TV|series|tt22202452|Pluribus|2025
+ETV Win|series|tt29764006|90's - A Middle Class Biopic|2024
+ETV Win|series|tt33069752|Leela Vinodam|2024
+ETV Win|movie|tt37962245|Little Hearts|2025
+ETV Win|movie|tt29959142|Committee Kurrollu|2024
+ETV Win|movie|tt33083848|Veeranjaneyulu Vihara Yatra|2024
+Sony LIV|series|tt10919308|Muddugare Yashoda|2019
+Sony LIV|series|tt33557877|Kill Bill Kadhal|2019
+Sony LIV|series|tt12392504|Scam 1992: The Harshad Mehta Story|2020
+Sony LIV|series|tt15404324|Tabbar|2021
+Sony LIV|series|tt11123072|Iru Dhuruvam|2019
+Sony LIV|series|tt14635338|Hey Krishna|2018
+Sony LIV|series|tt14420552|Maharani|2021
+Crunchyroll|series|tt0388629|One Piece|1999
+Crunchyroll|series|tt0409591|Naruto|2002
+Crunchyroll|series|tt9335498|Demon Slayer: Kimetsu no Yaiba|2019
+Crunchyroll|series|tt2560140|Attack on Titan|2013
+Crunchyroll|series|tt12343534|Jujutsu Kaisen|2020
+Crunchyroll|series|tt22248376|Frieren: Beyond Journey's End|2023
+Crunchyroll|series|tt13706018|Spy x Family|2022
+Crunchyroll|series|tt21209876|Solo Leveling|2024
+Crunchyroll|series|tt21975436|Kaiju No. 8|2024
+Crunchyroll|series|tt13616990|Chainsaw Man|2022
+aha|movie|tt13097434|Colour Photo|2020
+aha|movie|tt17024164|BhamaKalapam|2022
+aha|movie|tt13245502|DJ Tillu|2022
+aha|movie|tt16118524|Baby|2023
+aha|series|tt15697242|Unstoppable with NBK|2021
+aha|series|tt13370246|Commit Mental|2020
+aha|series|tt14932842|Kudi Yedamaithe|2021
+ZEE5|series|tt9778022|Abhay|2019
+ZEE5|series|tt9420618|Rangbaaz|2018
+ZEE5|series|tt20319332|The Broken News|2022
+ZEE5|series|tt13304410|Sunflower|2021
+ZEE5|series|tt15819134|Oka Chinna Family Story|2021
+JioHotstar|series|tt8111088|The Mandalorian|2019
+JioHotstar|series|tt9140554|Loki|2021
+JioHotstar|series|tt12448030|Aarya|2020
+JioHotstar|series|tt11854694|Special OPS|2020
+JioHotstar|series|tt15576504|The Night Manager|2023
+JioHotstar|series|tt13854248|The Legend of Hanuman|2021
+JioHotstar|series|tt27412343|Saving the Tigers|2023
+Amazon MX Player|series|tt12805346|Aashram|2020
+Amazon MX Player|series|tt9359338|Bhaukaal|2020
+Amazon MX Player|series|tt15516446|Matsya Kaand|2021
+Amazon MX Player|series|tt15295490|Campus Diaries|2022

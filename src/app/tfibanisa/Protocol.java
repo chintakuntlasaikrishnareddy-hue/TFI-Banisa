@@ -26,7 +26,12 @@ final class Protocol {
     static String endpoint(String manifest,String resource,String type,String id)throws Exception{
         return base(manifest)+"/"+part(resource)+"/"+part(type)+"/"+part(id)+".json";
     }
-    static JSONObject fetch(String url)throws Exception{
+    static JSONObject fetch(String url)throws Exception{return new JSONObject(body(url));}
+    static JSONArray tvmaze(String date)throws Exception{
+        if(!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))throw new IOException();
+        return new JSONArray(body("https://api.tvmaze.com/schedule/web?date="+date));
+    }
+    private static String body(String url)throws Exception{
         URL endpoint=new URL(checked(url));
         for(InetAddress a:InetAddress.getAllByName(endpoint.getHost())){
             if(a.isAnyLocalAddress()||a.isLoopbackAddress()||a.isLinkLocalAddress()||
@@ -40,7 +45,7 @@ final class Protocol {
             int code=c.getResponseCode();
             if(code>=300&&code<400&&"v3-cinemeta.strem.io".equals(endpoint.getHost())){
                 String target=checked(c.getHeaderField("Location"));
-                if("cinemeta-catalogs.strem.io".equals(new URI(target).getHost()))return fetch(target);
+                if("cinemeta-catalogs.strem.io".equals(new URI(target).getHost()))return body(target);
             }
             if(code!=200)throw new IOException();
             try(InputStream in=c.getInputStream()){
@@ -50,7 +55,7 @@ final class Protocol {
                     if(out.size()+n>2000000||Thread.currentThread().isInterrupted())throw new IOException();
                     out.write(buf,0,n);
                 }
-                return new JSONObject(out.toString("UTF-8"));
+                return out.toString("UTF-8");
             }
         }finally{c.disconnect();}
     }

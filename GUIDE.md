@@ -1,4 +1,4 @@
-# TFI Banisa · 0.6.0 test edition
+# TFI Banisa · 0.7.0 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -178,3 +178,11 @@ The first Home row contains full Telugu films hosted on Wikimedia Commons. The p
 - [Kanyasulkam (1955)](https://commons.wikimedia.org/wiki/File:Kanyasulkam_%281955%29.webm)
 - [Missamma Full Length Telugu Movie -- N. T. Rama Rao, A. Nageswara Rao, Jamuna, Savitri](https://commons.wikimedia.org/wiki/File:Missamma_Full_Length_Telugu_Movie_--_N._T._Rama_Rao%2C_A._Nageswara_Rao%2C_Jamuna%2C_Savitri.webm)
 - [Swarga Seema (1945)](https://commons.wikimedia.org/wiki/File:Swarga_Seema_%281945%29.webm)
+
+## Platform browsing and add-ons
+
+On Home, scroll across the platform buttons or enter a platform name in search. The bundled directory in platforms.txt contains curated picks with Cinemeta title identifiers. These lists are incomplete and do not verify a subscription, regional availability or streaming rights. Watch free lists direct video entries from the existing library. Each requires connectivity and an available host.
+
+New episodes groups the global web schedule by show for a selected date. Schedule data from [TVmaze](https://www.tvmaze.com/) via its [API](https://www.tvmaze.com/api) is shared under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). A schedule entry does not guarantee availability in India.
+
+Use the add-on manager to refresh a manifest or disable a provider. Enable only trusted providers authorized to serve your content. Providers can receive your IP and requested title identifiers. Catalog-only providers cannot supply video. Compatible stream providers are filtered by advertised content type and identifier prefix.
