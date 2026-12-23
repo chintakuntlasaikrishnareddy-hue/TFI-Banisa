@@ -130,3 +130,11 @@ Internet Archive item pages provide attribution, metadata and uploader license l
 ## Separate preview
 
 Use TFI_PREVIEW=1 with bash build.sh to generate app.tfibanisa.preview. The preview certificate is pinned separately. A fresh preview with no server offers guest playback only. Anyone using the preview can access its local history and profiles. It does not import the main app's data or register an account. Keep the main app installed.
+
+## Preview 0.6.1
+
+Tap video to show the playback panel. Use the center control to play or pause. The two smaller circles skip ten seconds. The top row offers quality, audio, subtitles and speed. On a remote use Up to focus that row, Left and Right to navigate, and Down to return to playback. Track choices depend on the current stream.
+
+Apple TV is the first home catalog shortcut. Enter Apple TV or Apple TV+ in search and submit to open the selection. These titles are curated. Playback requires a compatible provider.
+
+Choose the original picture again to recrop older profile thumbnails. New pictures are rotated according to embedded orientation and cropped around a detected face on the device, with a centered fallback.

@@ -26,12 +26,12 @@ public class Screen extends Activity {
             boolean playing=video.isPlaying();
             player.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(value).setPitch(1f));
             if(!playing)player.pause();
-            rate=value;
+            rate=value;((Button)tracks.getChildAt(3)).setText(value+"×");
         }catch(RuntimeException ex){notice("Speed unavailable for this source");}
     }
     void options(int which){
         if(!ready)return;
-        controls.hide();
+
         if(which==1||which==2){chooseTracks(which==1);return;}
         if(which==3){
             float[] rates={.5f,.75f,1,1.25f,1.5f,1.75f,2};
@@ -55,14 +55,17 @@ public class Screen extends Activity {
             video.setVideoURI(Uri.parse(current));
         }).show();
     }
-    final Runnable hideTracks=()->tracks.setVisibility(View.GONE);
+    final Runnable hideTracks=()->{
+        if(this.ready && video.isPlaying() && !tracks.hasFocus() && !this.scrubbing) hidePanel();
+    };
+    void hidePanel(){tracks.setVisibility(View.GONE);transport.setVisibility(View.GONE);timeline.setVisibility(View.GONE);}
     void reveal(){
         if(!ready||isInPictureInPictureMode())return;
-        tracks.setVisibility(View.VISIBLE);timer.removeCallbacks(hideTracks);timer.postDelayed(hideTracks,5500);
+        transport.setVisibility(View.VISIBLE);timeline.setVisibility(View.VISIBLE);tracks.setVisibility(View.VISIBLE);timer.removeCallbacks(hideTracks);timer.postDelayed(hideTracks,5500);
     }
     void chooseTracks(boolean audio){
         if(!ready||player==null)return;
-        controls.hide();tracks.setVisibility(View.GONE);
+        reveal();
         try{
             MediaPlayer.TrackInfo[] available=player.getTrackInfo();
             java.util.List<String> names=new java.util.ArrayList<>();
@@ -98,7 +101,88 @@ public class Screen extends Activity {
         if(event.getActionMasked()==0)reveal();
         return super.dispatchTouchEvent(event);
     }
-    MediaController controls;
+    LinearLayout transport,timeline;
+    SeekBar progress;
+    TextView elapsed,duration;
+    boolean scrubbing;
+    View play;
+    int dp(int v){return Math.round(getResources().getDisplayMetrics().density*v);}
+    String clock(int ms){return android.text.format.DateUtils.formatElapsedTime(Math.max(0,ms)/1000);}
+    void toggle(){
+        if(!ready)return;
+        if(video.isPlaying())video.pause();else video.start();
+        play.invalidate();reveal();
+    }
+    void skip(int by){
+        if(!ready)return;
+        video.seekTo(Math.max(0,video.getCurrentPosition()+by));reveal();
+    }
+    TextView stamp(){
+        TextView t=new TextView(this);t.setTextColor(Color.WHITE);t.setTextSize(12);t.setGravity(Gravity.CENTER);return t;
+    }
+    View action(int step){
+        View item=new View(this){
+            final android.graphics.Paint brush=new android.graphics.Paint(3);
+            protected void onDraw(android.graphics.Canvas c){
+                float r=getWidth()/2f;
+                c.translate(r,r);
+                brush.setStyle(android.graphics.Paint.Style.FILL);
+                brush.setColor(step==0?Cinema.GOLD:0xd51c1d23);
+                c.drawCircle(0,0,r-dp(3),brush);
+                if(isPressed()){brush.setColor(0x55ffffff);c.drawCircle(0,0,r,brush);}
+                if(isFocused()){
+                    brush.setStyle(android.graphics.Paint.Style.STROKE);brush.setStrokeWidth(dp(2));brush.setColor(Color.WHITE);
+                    c.drawCircle(0,0,r-dp(1),brush);brush.setStyle(android.graphics.Paint.Style.FILL);
+                }
+                brush.setColor(step==0?Color.BLACK:Color.WHITE);
+                if(step!=0){
+                    brush.setTextSize(dp(15));brush.setTextAlign(android.graphics.Paint.Align.CENTER);
+                    c.drawText(step<0?"−10":"+10",0,dp(5),brush);
+                }else if(ready&&video.isPlaying()){
+                    for(int x:new int[]{-10,4})c.drawRoundRect(dp(x),-dp(12),dp(x+6),dp(12),dp(2),dp(2),brush);
+                }else{
+                    android.graphics.Path path=new android.graphics.Path();path.moveTo(-dp(8),-dp(13));path.lineTo(dp(13),0);path.lineTo(-dp(8),dp(13));path.close();c.drawPath(path,brush);
+                }
+            }
+        };
+        item.setContentDescription(step==0?"Play or pause":step<0?"Back 10 seconds":"Forward 10 seconds");
+        item.setOnClickListener(v->{if(step==0)toggle();else skip(step);});
+        return item;
+    }
+    final Runnable tick=new Runnable(){public void run(){
+        if(ready && timeline.getVisibility()==View.VISIBLE){
+            int total=video.getDuration(),pos=video.getCurrentPosition();
+            progress.setEnabled(total>0);
+            if(!scrubbing){progress.setMax(Math.max(1,total));progress.setProgress(pos);elapsed.setText(clock(pos));}
+            duration.setText(total>0?clock(total):"LIVE");
+            play.invalidate();
+        }
+        timer.postDelayed(this,400);
+    }};
+    void installPlayer(FrameLayout frame){
+        transport=new LinearLayout(this);transport.setGravity(Gravity.CENTER);
+        for(int step:new int[]{-10000,0,10000}){
+            View item=action(step);if(step==0)play=item;
+            int size=dp(step==0?74:54);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(size,size);lp.setMarginStart(dp(8));lp.setMarginEnd(dp(8));
+            transport.addView(item,lp);
+        }
+        frame.addView(transport,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        timeline=new LinearLayout(this);timeline.setGravity(Gravity.CENTER_VERTICAL);
+        timeline.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0,0xee000000}));
+        timeline.setPadding(dp(15),dp(8),dp(15),dp(12));
+        elapsed=stamp();duration=stamp();progress=new SeekBar(this);progress.setContentDescription("Playback position");
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(Cinema.GOLD));
+        progress.setThumbTintList(android.content.res.ColorStateList.valueOf(Cinema.GOLD));
+        progress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onStartTrackingTouch(SeekBar b){scrubbing=true;}
+            public void onProgressChanged(SeekBar b,int x,boolean user){if(user){elapsed.setText(clock(x));if(!scrubbing&&ready)video.seekTo(x);}}
+            public void onStopTrackingTouch(SeekBar b){if(ready)video.seekTo(b.getProgress());scrubbing=false;reveal();}
+        });
+        timeline.addView(elapsed);timeline.addView(progress,new LinearLayout.LayoutParams(0,dp(48),1));timeline.addView(duration);
+        frame.addView(timeline,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        hidePanel();video.setOnClickListener(v->reveal());timer.post(tick);
+    }
     SharedPreferences db;
     String key;
     boolean ready,finished;
@@ -138,12 +222,13 @@ public class Screen extends Activity {
             tracks.addView(b,lp);
         }
         FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
-        corner.topMargin=(int)(32*getResources().getDisplayMetrics().density);
-        corner.setMarginEnd(corner.topMargin);frame.addView(tracks,corner);
+        corner.topMargin=dp(12);
+        corner.setMarginEnd(dp(12));frame.addView(tracks,corner);
         setContentView(frame);
-        controls=new MediaController(this);video.setMediaController(controls);
+        installPlayer(frame);
         video.setOnPreparedListener(mp->{
             wait.setVisibility(View.GONE);ready=true;player=mp;reveal();
+            timer.removeCallbacks(tick);timer.post(tick);
             String preferred=db.getString("audio:"+getIntent().getIntExtra("profile",1),"");
             if(!preferred.isEmpty())try{
                 MediaPlayer.TrackInfo[] all=mp.getTrackInfo();
@@ -192,28 +277,32 @@ public class Screen extends Activity {
             int k=e.getKeyCode();
             if(tracks.hasFocus()){
                 if(k==KeyEvent.KEYCODE_DPAD_DOWN||k==KeyEvent.KEYCODE_BACK){
-                    if(e.getAction()==KeyEvent.ACTION_UP){video.requestFocus();tracks.setVisibility(View.GONE);}return true;
+                    if(e.getAction()==KeyEvent.ACTION_UP){video.requestFocus();hidePanel();}return true;
                 }
                 return super.dispatchKeyEvent(e);
             }
             if(k==KeyEvent.KEYCODE_DPAD_UP||k==KeyEvent.KEYCODE_MENU||k==KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK){
-                if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){controls.hide();reveal();tracks.getChildAt(0).requestFocus();}
+                if(e.getAction()==KeyEvent.ACTION_DOWN&&e.getRepeatCount()==0){reveal();tracks.getChildAt(0).requestFocus();}
                 return true;
             }
             if(k==KeyEvent.KEYCODE_DPAD_LEFT||k==KeyEvent.KEYCODE_DPAD_RIGHT){
-                if(e.getAction()==0)video.seekTo(Math.max(0,video.getCurrentPosition()+(k==21?-10000:10000)));
+                if(e.getAction()==0)skip(k==21?-10000:10000);
                 return true;
             }
             if(k==KeyEvent.KEYCODE_DPAD_CENTER||k==KeyEvent.KEYCODE_ENTER||k==KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE){
-                if(e.getAction()==0&&e.getRepeatCount()==0){if(video.isPlaying())video.pause();else video.start();}
+                if(e.getAction()==0&&e.getRepeatCount()==0)toggle();
                 return true;
             }
         }
         return super.dispatchKeyEvent(e);
     }
+    public void onPictureInPictureModeChanged(boolean small,android.content.res.Configuration config){
+        super.onPictureInPictureModeChanged(small,config);
+        if(transport!=null){if(small)hidePanel();else reveal();}
+    }
     protected void onUserLeaveHint(){
         if(video!=null&&video.isPlaying()&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
-            controls.hide();tracks.setVisibility(View.GONE);
+            hidePanel();
             try{enterPictureInPictureMode(new PictureInPictureParams.Builder().build());}catch(IllegalStateException ignored){}
         }
     }
@@ -223,5 +312,5 @@ public class Screen extends Activity {
     protected void onResume(){super.onResume();if(isFinishing())return;if(!Session.valid()){Session.lock(this);return;}Session.active();Cloud.check(this);}
     protected void onPause(){if(video==null){super.onPause();return;}checkpoint();if(!isInPictureInPictureMode())video.pause();super.onPause();}
     protected void onStop(){authTimer.removeCallbacks(heartbeat);if(video!=null){checkpoint();video.pause();}Session.left();super.onStop();}
-    protected void onDestroy(){timer.removeCallbacksAndMessages(null);if(video!=null){controls.hide();video.stopPlayback();}super.onDestroy();}
+    protected void onDestroy(){timer.removeCallbacksAndMessages(null);if(video!=null){video.stopPlayback();}super.onDestroy();}
 }

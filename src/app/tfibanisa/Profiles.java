@@ -21,10 +21,13 @@ final class Profiles {
     TextView face(int id,int size){
         int index=prefs.getInt("icon"+id,id-1);
         TextView v=h.label("",size/2,Cinema.PAPER);v.setGravity(Gravity.CENTER);v.setPadding(0,0,0,0);
-        h.focus(v,colors[id%colors.length]);v.setClipToOutline(true);v.setContentDescription(name(id));
+        h.focus(v,colors[id%colors.length]);v.setOutlineProvider(new ViewOutlineProvider(){
+            public void getOutline(View view,Outline o){o.setOval(0,0,view.getWidth(),view.getHeight());}
+        });v.setClipToOutline(true);v.setContentDescription(name(id));
         if(index<0){
             Bitmap b=BitmapFactory.decodeFile(file(id).getAbsolutePath());
-            if(b!=null){v.setBackground(new BitmapDrawable(h.getResources(),b));v.setForeground(h.shape(0,Cinema.GOLD));return v;}
+            if(b!=null){v.setBackground(new BitmapDrawable(h.getResources(),b));GradientDrawable ring=new GradientDrawable();ring.setShape(GradientDrawable.OVAL);ring.setStroke(h.dp(2),Cinema.GOLD);v.setForeground(ring);
+                v.setOnFocusChangeListener((view,on)->ring.setStroke(h.dp(on?4:2),on?Color.WHITE:Cinema.GOLD));return v;}
             index=id-1;
         }
         v.setText(icons[index]);v.setFocusable(false);return v;
@@ -103,8 +106,38 @@ final class Profiles {
                 Bitmap raw;
                 try(InputStream in=h.getContentResolver().openInputStream(uri)){raw=BitmapFactory.decodeStream(in,null,opt);}
                 if(raw==null)throw new IOException();
+                try(InputStream in=h.getContentResolver().openInputStream(uri)){
+                    android.media.ExifInterface ex=new android.media.ExifInterface(in);
+                    Matrix m=new Matrix();
+                    switch(ex.getAttributeInt("Orientation",1)){
+                        case 2:m.setScale(-1,1);break;
+                        case 3:m.setRotate(180);break;
+                        case 4:m.setScale(1,-1);break;
+                        case 5:m.setRotate(90);m.postScale(-1,1);break;
+                        case 6:m.setRotate(90);break;
+                        case 7:m.setRotate(270);m.postScale(-1,1);break;
+                        case 8:m.setRotate(270);break;
+                    }
+                    if(!m.isIdentity())raw=Bitmap.createBitmap(raw,0,0,raw.getWidth(),raw.getHeight(),m,true);
+                }catch(IOException ignored){}
                 int side=Math.min(raw.getWidth(),raw.getHeight());
-                Bitmap crop=Bitmap.createBitmap(raw,(raw.getWidth()-side)/2,(raw.getHeight()-side)/2,side,side);
+                int x=(raw.getWidth()-side)/2,y=(raw.getHeight()-side)/2;
+                try{
+                    int width=raw.getWidth()&~1;
+                    if(width>0){
+                        Bitmap rgb=Bitmap.createBitmap(width,raw.getHeight(),Bitmap.Config.RGB_565);
+                        new Canvas(rgb).drawBitmap(raw,0,0,null);
+                        android.media.FaceDetector.Face[] faces=new android.media.FaceDetector.Face[1];
+                        if(new android.media.FaceDetector(width,rgb.getHeight(),1).findFaces(rgb,faces)>0){
+                            PointF eyes=new PointF();faces[0].getMidPoint(eyes);
+                            side=Math.min(side,Math.max(side/3,Math.round(faces[0].eyesDistance()*4.6f)));
+                            x=Math.max(0,Math.min(raw.getWidth()-side,Math.round(eyes.x-side*.5f)));
+                            y=Math.max(0,Math.min(raw.getHeight()-side,Math.round(eyes.y-side*.42f)));
+                        }
+                        rgb.recycle();
+                    }
+                }catch(RuntimeException ignored){}
+                Bitmap crop=Bitmap.createBitmap(raw,x,y,side,side);
                 Bitmap thumb=Bitmap.createScaledBitmap(crop,256,256,true);
                 File temp=File.createTempFile("avatar",".tmp",h.getFilesDir());
                 try(OutputStream out=new FileOutputStream(temp)){if(!thumb.compress(Bitmap.CompressFormat.JPEG,92,out))throw new IOException();}

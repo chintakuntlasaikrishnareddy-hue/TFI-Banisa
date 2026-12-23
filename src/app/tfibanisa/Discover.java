@@ -105,6 +105,7 @@ final class Discover {
         });
     }
     void search(String term,int type){
+        if(term.trim().replace(" ","").matches("(?i)appletv[+]?")){platform(0);return;}
         if(term.trim().isEmpty()){h.toast("Enter a title first");return;}
         try{if(type==3){searchArchive(term,1);return;}page(type==2?K:C,new String[]{"movie","series","anime"}[type],type==2?"kitsu-anime-list":"top",
             "search="+Protocol.part(term.trim()),0,-1);}

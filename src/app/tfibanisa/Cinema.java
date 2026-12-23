@@ -134,6 +134,14 @@ public class Cinema extends Activity {
         scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
         body.addView(scroll,new LinearLayout.LayoutParams(tv?0:-1,tv?-1:0,1));
         if(!tv)body.addView(menu,-1,dp(66));
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        query.setOnEditorActionListener((input,action,event)->{
+            if(query.getText().toString().replace(" ","").matches("(?i)appletv[+]?")){
+                ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
+                discover.platform(0);return true;
+            }
+            return false;
+        });
         query.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int b,int c){}
             public void onTextChanged(CharSequence s,int a,int b,int c){}
@@ -155,9 +163,14 @@ public class Cinema extends Activity {
     void browse(boolean searching){
         HorizontalScrollView bar=new HorizontalScrollView(this);bar.setHorizontalScrollBarEnabled(false);
         LinearLayout row=stack(true);row.setPadding(dp(12),dp(6),dp(12),dp(4));
+        String term=query.getText().toString().trim().replace(" ","");
+        if(searching&&(term.equalsIgnoreCase("appletv")||term.equalsIgnoreCase("appletv+"))){
+            TextView direct=button("Apple TV   ·   Browse films & series   ›",()->discover.platform(0));
+            direct.setTextColor(GOLD);panel.addView(direct);return;
+        }
         String[] labels=searching?new String[]{"Find movies","Find series","Find anime","Find archive films"}:LibraryFeed.labels;
         for(int i=0;i<labels.length;i++){
-            int index=searching?i:new int[]{0,11,2,12,1,3,4,5,6,7,8,9,10}[i];
+            int index=searching?i:new int[]{11,0,2,12,1,3,4,5,6,7,8,9,10}[i];
             TextView chip=button(labels[index],()->{
                 if(searching)discover.search(query.getText().toString(),index);
                 else discover.choose(index);
