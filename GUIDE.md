@@ -24,9 +24,9 @@ Install the test APK or run `bash build.sh` from this folder on Linux with JDK 1
 
 ## First five minutes
 
-1. Tap Play now or a film card to open the built-in player. Network access and compatible VP9/Opus playback are needed for Wikimedia streams. Internet Archive films use MP4. The older links to external searches were removed. No subscription catalog or subscription access is included.
+1. Tap Play now or long-press a library card to open the built-in player. Network access and compatible VP9/Opus playback are needed for Wikimedia streams. Internet Archive films use MP4. The older links to external searches were removed. No subscription catalog or subscription access is included.
 2. Open the search icon for library search. Try "spring", "navvali", "mass fight" or "2019". Voice uses the system speech provider.
-3. Long press a card for save, similar titles and progress controls. The profile avatar opens the profile switcher and sign-out menu. Media is shared, progress and favorites are separate.
+3. Tap a library card for save, similar titles and progress controls. The profile avatar opens the profile switcher and sign-out menu. Media is shared, progress and favorites are separate.
 4. Use + to choose a file, add a direct HTTPS stream or import a catalog. My media lists imports. Use an H.264/AAC MP4 for a compatibility check.
 5. On TV use the D-pad to navigate, OK to select or pause and left/right for ten-second seeks. Touch the playing video for controls. Home requests picture-in-picture on supported devices.
 
@@ -50,7 +50,7 @@ Run ScoutTest, CatalogTest, LoginTest, FeedTest and ProtocolTest with assertions
 
 ## Add-ons
 
-Open Add-ons → TFI trailers → Blender Foundation → Sintel → TFI Trailers → resolution. This is a remote example with three MP4 encodes of the trailer hosted by the Blender Foundation. No video is redistributed here. Internet access is required. Select Save a stream to My media to keep the URL for library search and resume. Temporary links can expire.
+Open Add-ons → TFI trailers → Blender Foundation → Sintel → Find streams → resolution. This is a remote example with three MP4 encodes of the trailer hosted by the Blender Foundation. No video is redistributed here. Internet access is required. Long-press a stream to keep the URL for library search and resume. Temporary links can expire.
 
 Alternatively paste a trusted HTTPS URL ending in /manifest.json. Installed providers are shared across local profiles. Select a provider to refresh its catalogs or remove it. Removing a provider leaves manually saved streams intact. Clearing imported data resets the entire app including providers.
 
@@ -152,3 +152,11 @@ Build dependencies are pinned in player.lock. Install unzip as well as the Andro
 Home → Multi-audio → Big Buck Bunny starts the complete short. The first playback defaults to Telugu narration. Choose Audio to switch tracks without changing the playback position. The animation is largely wordless. Three synthetic descriptions are mixed over the original soundtrack, with the original also available. Video requires a network connection. Attribution and licensing are in narration/credits.txt. Building requires Python 3, FFmpeg and eSpeak NG with te, hi and en-us voices.
 
 Home → O.M. Operation Mole or search for Operation Mole to select a source. The title uses IMDb ID tt34515768. No protected video is bundled. Only installed, enabled providers that supply compatible streams can play a title. You can also choose an accessible local video file. The link is remembered per profile when Android grants persistent read access.
+
+## Preview 0.6.4
+
+Home keeps playback controls on the featured film. Continue watching shows elapsed progress on cards with known durations. Swipe Spotlight for Big Buck Bunny, O.M., Sintel and Angel One. Tap a library card for details or hold for instant playback. Phone sheets open from the bottom. TV panels open on the right.
+
+Search All runs only after submitting a query. It checks the library, Cinemeta movie and series catalogs, Kitsu and search-capable catalogs from enabled add-ons. Internet Archive still has a separate search. Each online catalog shows up to 12 matches. Search terms go to the enabled search providers. Local library data is not uploaded.
+
+Find streams sends the content ID to enabled stream providers in parallel. Results show the provider and destination host. Identical URLs are listed once, with up to 40 options per provider. Tap to play or hold to save the URL. Links may expire. For series choose a season, then an episode. Built-in only remains the default. Enable custom sources only for trusted providers. A catalog match does not guarantee a stream.

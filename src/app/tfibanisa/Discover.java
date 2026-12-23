@@ -162,17 +162,7 @@ final class Discover {
                 });
             }else{
                 String media=type.equals("anime")?item.optString("type","series"):type;
-                AlertDialog.Builder info=new AlertDialog.Builder(h).setTitle(title)
-                    .setMessage(item.optString("description","")+"\n\nCatalog entry. Playback requires a compatible source.")
-                    .setNegativeButton("Close",null);
-                if("series".equals(media))info.setPositiveButton("Episodes",(a,b)->api.resource(base,"meta",type,key,r->
-                    api.show(base,"series",Protocol.rows(r.getJSONObject("meta"),"videos"),title,true)));
-                else info.setPositiveButton("Find stream",(a,b)->api.providers("movie",key,title));
-                info.setNeutralButton("Save title",(a,b)->{
-                    String pref=h.profile+":watch";
-                    Set<String> set=new TreeSet<>(h.db.getStringSet(pref,Collections.emptySet()));
-                    set.add(title);h.db.edit().putStringSet(pref,set).apply();h.toast("Saved to title list");
-                });info.show();
+                h.browser.title(base,media,item);
             }
         });
     }
@@ -186,7 +176,7 @@ final class Discover {
                 URL u=new URL(Protocol.checked(src));
                 if(!Arrays.asList("images.metahub.space","live.metahub.space","media.kitsu.app","archive.org").contains(u.getHost()))return;
                 HttpURLConnection c=(HttpURLConnection)u.openConnection();
-                c.setConnectTimeout(5000);c.setReadTimeout(6000);
+                c.setInstanceFollowRedirects(false);c.setConnectTimeout(5000);c.setReadTimeout(6000);
                 try(InputStream in=c.getInputStream()){
                     BitmapFactory.Options opts=new BitmapFactory.Options();opts.inSampleSize=2;
                     Bitmap b=BitmapFactory.decodeStream(in,null,opts);

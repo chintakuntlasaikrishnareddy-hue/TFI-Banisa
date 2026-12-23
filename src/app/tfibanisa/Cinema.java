@@ -18,8 +18,9 @@ import org.json.*;
 public class Cinema extends Activity {
     static final int PAPER=0xfffff3dc, GOLD=0xfff4d391, DARK=0xff0b0c10, MUTED=0xffaaaab4;
     final Addons addons=new Addons(this);
+    final Browse browser=new Browse(this);
     final Discover discover=new Discover(this);
-    protected void onDestroy(){discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
+    protected void onDestroy(){browser.pool.shutdownNow();discover.images.shutdownNow();addons.worker.shutdownNow();super.onDestroy();}
     boolean tv;
     int mode,profile,limit=40;
     SharedPreferences db;
@@ -103,7 +104,7 @@ public class Cinema extends Activity {
         search=stack(true);search.setGravity(Gravity.CENTER_VERTICAL);
         search.setPadding(dp(14),0,dp(12),0);
         query=new EditText(this);query.setSingleLine();query.setTextSize(15);
-        query.setHint("Search your library");query.setHintTextColor(MUTED);
+        query.setHint("Movies, series, anime…");query.setHintTextColor(MUTED);
         query.setTextColor(PAPER);query.setPadding(dp(13),0,dp(10),0);
         query.setBackground(shape(0xff211f26,0));
         query.setOnFocusChangeListener((v,on)->v.setBackground(shape(0xff211f26,on?GOLD:0)));
@@ -140,6 +141,10 @@ public class Cinema extends Activity {
             if(query.getText().toString().replace(" ","").matches("(?i)appletv[+]?")){
                 ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
                 discover.platform(0);return true;
+            }
+            if(action==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH||action==android.view.inputmethod.EditorInfo.IME_NULL){
+                ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(query.getWindowToken(),0);
+                browser.search(query.getText().toString());return true;
             }
             return false;
         });
@@ -195,6 +200,10 @@ public class Cinema extends Activity {
             TextView direct=button("Apple TV   ·   Browse films & series   ›",()->discover.platform(0));
             direct.setTextColor(GOLD);panel.addView(direct);return;
         }
+        if(searching&&!term.isEmpty()){
+            TextView all=button("Search all   ›",()->browser.search(query.getText().toString()));
+            all.setTextColor(GOLD);row.addView(all);
+        }
         String[] labels=searching?new String[]{"Find movies","Find series","Find anime","Find archive films"}:LibraryFeed.labels;
         for(int i=0;i<labels.length;i++){
             int index=searching?i:new int[]{11,0,2,12,1,3,4,5,6,7,8,9,10}[i];
@@ -240,17 +249,18 @@ public class Cinema extends Activity {
             List<Film> features=new ArrayList<>(),shorts=new ArrayList<>();
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
             if(!features.isEmpty())hero(features.get(0));
-            section("Multi-audio");
-            TextView bbb=button("▶   Big Buck Bunny    ·    10 min",this::multiAudio);
-            bbb.setTextColor(GOLD);panel.addView(bbb);
-            panel.addView(label("Telugu  /  Hindi  /  English     ·     Synthetic narration",13,MUTED));
-            panel.addView(button("O.M. Operation Mole   ·   Choose source   ›",this::mole));
             browse(false);
-            panel.addView(button("Sintel   ·   Auto HD + captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd",""))));
-            panel.addView(button("Angel One   ·   Audio & subtitle demo",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd",""))));
-            panel.addView(button("Browse all categories  ›",()->discover.list("Explore",LibraryFeed.labels,discover::choose)));
             rail("Continue watching",resume);
+            HorizontalScrollView spot=new HorizontalScrollView(this);spot.setHorizontalScrollBarEnabled(false);
+            LinearLayout strip=stack(true);strip.setPadding(dp(14),dp(6),dp(14),dp(4));
+            section("Spotlight");
+            spotlight(strip,"MULTI-AUDIO","Big Buck Bunny","Telugu · Hindi · English narration",this::multiAudio,0xff23433e);
+            spotlight(strip,"CHOOSE SOURCE","O.M. Operation Mole","Add-ons or your own file",this::mole,0xff472f29);
+            spotlight(strip,"ADAPTIVE HD","Sintel","Short film · Captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd","")),0xff372f50);
+            spotlight(strip,"AUDIO DEMO","Angel One","Languages & subtitles",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd","")),0xff213d51);
+            spot.addView(strip);panel.addView(spot);
             rail("Full movies · 60+ minutes",features);
+            panel.addView(button("Browse all categories  ›",()->discover.list("Explore",LibraryFeed.labels,discover::choose)));
             rail("My media",mine);
             if(mine.size()>24)panel.addView(button("Browse full library",this::toggleSearch));
             List<Film> drama=new ArrayList<>(),adventure=new ArrayList<>(),animation=new ArrayList<>();
@@ -296,22 +306,14 @@ public class Cinema extends Activity {
         }
         startActivity(new Intent(this,Screen.class).putExtra("narrated",f.artwork.equals("big-buck-bunny.webp")).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
-    void details(Film f){
-        String[] options={position(f)>0?"Resume playback":"Play",
-            saved(f)?"Remove from saved":"Save for later","Find similar","Clear progress"};
-        new AlertDialog.Builder(this).setTitle(f.title+"\n"+f.tags).setItems(options,(d,i)->{
-            switch(i){
-            case 0:play(f);break;
-            case 1:db.edit().putBoolean(key("save",f),!saved(f)).apply();render();break;
-            case 2:
-                List<Film> related=new ArrayList<>(films);related.remove(f);
-                related.sort((a,b)->Double.compare(Scout.similarity(f.tags,b.tags),Scout.similarity(f.tags,a.tags)));
-                String[] names=new String[Math.min(6,related.size())];
-                for(int j=0;j<names.length;j++)names[j]=related.get(j).title;
-                new AlertDialog.Builder(this).setTitle("Similar to "+f.title).setItems(names,(a,j)->details(related.get(j))).show();break;
-            case 3:db.edit().remove(key("pos",f)).apply();render();break;
-            }
-        }).show();
+    void details(Film f){browser.detail(f);}
+    void spotlight(LinearLayout strip,String category,String title,String meta,Runnable action,int color){
+        LinearLayout card=stack(false);card.setPadding(dp(12),dp(10),dp(12),dp(10));card.setGravity(Gravity.CENTER_VERTICAL);
+        TextView stamp=label(category,10,GOLD);stamp.setLetterSpacing(.14f);card.addView(stamp);
+        TextView heading=label(title,tv?21:19,PAPER);heading.setTypeface(Typeface.create("serif",Typeface.BOLD));card.addView(heading);
+        card.addView(label(meta,12,MUTED));focus(card,color);card.setOnClickListener(v->action.run());
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(tv?275:245),-2);
+        params.setMarginEnd(dp(10));strip.addView(card,params);
     }
     void launch(Intent intent,int id){
         try{startActivityForResult(intent,id);}catch(ActivityNotFoundException e){toast("No compatible app installed on this device");}
@@ -405,16 +407,23 @@ public class Cinema extends Activity {
         LinearLayout tile=stack(false);tile.setPadding(dp(4),dp(4),dp(4),dp(6));
         FrameLayout pic=new FrameLayout(this);pic.setBackground(shape(0xff202127,0));pic.setClipToOutline(true);
         pic.addView(art(f),-1,-1);
+        if(position(f)>0&&f.duration.matches("[0-9]+m")){
+            int minutes=Integer.parseInt(f.duration.replace("m",""));
+            ProgressBar progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            progress.setMax(minutes*60000);progress.setProgress(position(f));
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(GOLD));
+            pic.addView(progress,new FrameLayout.LayoutParams(-1,dp(6),Gravity.BOTTOM));
+        }
         if(position(f)>0||saved(f)){
             TextView tag=label(position(f)>0?"Resume":"Saved",11,GOLD);
             tag.setBackgroundColor(0xd0101014);
-            pic.addView(tag,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.START));
+            pic.addView(tag,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END));
         }
         tile.addView(pic,-1,dp(height));
         TextView name=label(f.title,15,PAPER);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
         name.setPadding(dp(2),dp(8),0,0);tile.addView(name);
         TextView meta=label(info(f),12,MUTED);meta.setSingleLine();meta.setPadding(dp(2),dp(4),0,0);tile.addView(meta);
-        focus(tile,0);tile.setOnClickListener(v->play(f));tile.setOnLongClickListener(v->{details(f);return true;});
+        focus(tile,0);tile.setOnClickListener(v->details(f));tile.setOnLongClickListener(v->{play(f);return true;});
         return tile;
     }
     void rail(String title,List<Film> items){

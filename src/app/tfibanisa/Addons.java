@@ -115,53 +115,28 @@ final class Addons {
     }
     void show(String url,String type,List<JSONObject> rows,String heading,boolean episode){
         if(rows.isEmpty()){host.toast("No titles returned");return;}
-        List<String> titles=new ArrayList<>();
-        for(JSONObject o:rows)titles.add((episode?"S"+o.optInt("season")+" E"+o.optInt("episode")+"  ":"")+
-            o.optString("name",o.optString("title",o.optString("id"))));
-        new AlertDialog.Builder(host).setTitle(heading).setItems(titles.toArray(new String[0]),(d,i)->{
-            String id=rows.get(i).optString("id"),title=titles.get(i);
-            if("series".equals(type)&&!episode)
-                resource(url,"meta",type,id,r->show(url,type,Protocol.rows(r.getJSONObject("meta"),"videos"),title,true));
-            else providers(type,id,episode?heading+" · "+title:title);
-        }).show();
+        if(episode){host.browser.episodes(heading,rows);return;}
+        host.discover.show(heading,rows,url,type,null);
     }
     void providers(String type,String id,String title){
-        List<String> sources=new ArrayList<>(),names=new ArrayList<>();
-        for(String u:installed())if((!restricted()||demo.equals(u))&&(!demo.equals(u)||"tfisintel".equals(id))&&host.db.getBoolean("streams:"+u,false)){
-            sources.add(u);names.add(name(u)+" · "+android.net.Uri.parse(u).getHost());
+        host.browser.sources(type,id,title);
+    }
+    void play(String title,List<JSONObject> links,List<String> labels,int j){
+        String[] variants=new String[links.size()],qualities=new String[links.size()];
+        for(int k=0;k<links.size();k++){
+            variants[k]=links.get(k).optString("url");
+            qualities[k]=labels.get(k);
         }
-        if(sources.isEmpty()){host.toast("Install a compatible stream provider first");return;}
-        new AlertDialog.Builder(host).setTitle("Choose provider · "+title).setItems(names.toArray(new String[0]),(d,i)->
-            resource(sources.get(i),"stream",type,id,r->{
-                List<JSONObject> links=Protocol.rows(r,"streams");
-                if(links.isEmpty()){host.toast("No direct HTTPS streams available");return;}
-                List<String> labels=new ArrayList<>();
-                for(JSONObject item:links)labels.add(item.optString("name","Stream")+"  "+item.optString("title",item.optString("description",""))+"\n"+android.net.Uri.parse(item.optString("url")).getHost());
-                labels.add("Save a stream to My media…");
-                new AlertDialog.Builder(host).setTitle("Play · "+title).setItems(labels.toArray(new String[0]),(a,j)->{
-                    if(j<links.size()){
-                        String[] variants=new String[links.size()],qualities=new String[links.size()];
-                        for(int k=0;k<links.size();k++){
-                            variants[k]=links.get(k).optString("url");
-                            qualities[k]=labels.get(k);
-                        }
-                        String caption="";
-                        org.json.JSONArray subs=links.get(j).optJSONArray("subtitles");
-                        if(subs!=null)for(int n=0;n<subs.length();n++){
-                            try{
-                                String link=subs.getJSONObject(n).getString("url");
-                                Protocol.checked(link);
-                                String path=android.net.Uri.parse(link).getPath().toLowerCase(java.util.Locale.ROOT);
-                                if(path.endsWith(".vtt")||path.endsWith(".srt")){caption=link;break;}
-                            }catch(Exception ignored){}
-                        }
-                        host.play(new Film(title,"",0,variants[j],caption),variants,qualities);
-                    }else{
-                        String[] choices=labels.subList(0,links.size()).toArray(new String[0]);
-                        new AlertDialog.Builder(host).setTitle("Save · "+title).setItems(choices,
-                            (dialog,index)->host.add(title,links.get(index).optString("url"))).show();
-                    }
-                }).show();
-            })).show();
+        String caption="";
+        org.json.JSONArray subs=links.get(j).optJSONArray("subtitles");
+        if(subs!=null)for(int n=0;n<subs.length();n++){
+            try{
+                String link=subs.getJSONObject(n).getString("url");
+                Protocol.checked(link);
+                String path=android.net.Uri.parse(link).getPath().toLowerCase(java.util.Locale.ROOT);
+                if(path.endsWith(".vtt")||path.endsWith(".srt")){caption=link;break;}
+            }catch(Exception ignored){}
+        }
+        host.play(new Film(title,"",0,variants[j],caption),variants,qualities);
     }
 }

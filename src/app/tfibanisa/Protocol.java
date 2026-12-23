@@ -54,6 +54,23 @@ final class Protocol {
             }
         }finally{c.disconnect();}
     }
+    static boolean searchable(JSONObject catalog){
+        for(String key:new String[]{"extra","extraSupported"}){
+            JSONArray extra=catalog.optJSONArray(key);
+            if(extra==null)continue;
+            for(int i=0;i<extra.length();i++){
+                JSONObject field=extra.optJSONObject(i);
+                if("search".equals(field==null?extra.optString(i):field.optString("name")))return true;
+            }
+        }
+        return false;
+    }
+    static String streamLabel(JSONObject row){
+        String title=(row.optString("name","")+"  "+row.optString("title",row.optString("description",""))).trim();
+        title=title.replaceAll("[\\p{Cntrl}]+"," ");
+        if(title.isEmpty())return "Direct stream";
+        return title.substring(0,Math.min(110,title.length()));
+    }
     static boolean streams(JSONObject m){
         JSONArray a=m.optJSONArray("resources");
         if(a!=null)for(int i=0;i<a.length();i++){

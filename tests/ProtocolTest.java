@@ -13,6 +13,11 @@ class ProtocolTest {
   assert Protocol.rows(new JSONObject("{streams:[{url:'http://foo.com'},{infoHash:'x'},{url:'file:///tmp/foo'}]}"),"streams").isEmpty();
   assert Protocol.streams(new JSONObject("{resources:[{name:'stream'}]}"));
   assert Protocol.rows(new JSONObject("{videos:[{id:'tt123:1:2'}]}"),"videos").size()==1;
-  System.out.println("8 protocol checks passed");
+  assert Protocol.searchable(new JSONObject("{extra:[{name:'search'}]}"));
+  assert Protocol.searchable(new JSONObject("{extraSupported:['search']}"));
+  assert !Protocol.searchable(new JSONObject("{extra:[{name:'genre'}]}"));
+  assert Protocol.streamLabel(new JSONObject()).equals("Direct stream");
+  assert Protocol.streamLabel(new JSONObject().put("name","HD\nTelugu")).equals("HD Telugu");
+  System.out.println("13 protocol checks passed");
  }
 }
