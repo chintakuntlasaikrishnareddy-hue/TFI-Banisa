@@ -4,7 +4,8 @@ import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.media.*;
+import androidx.media3.common.*;
+import androidx.media3.exoplayer.ExoPlayer;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
@@ -13,48 +14,133 @@ import java.io.*;
 import java.net.*;
 
 public class Screen extends Activity {
-    VideoView video;
-    MediaPlayer player;
+    ExoPlayer video;
+    SurfaceView surface;
+    TextView captions;
     LinearLayout tracks;
     float rate=1f;
-    int pending=-1;
-    boolean resumeSwitch=true;
-    String current;
+    String current,external;
+    String[] urls,names;
+    boolean autoFiles,pausedForPicker;
+    long lastChange;
+    final java.util.Set<String> failed=new java.util.HashSet<>();
     void speed(float value){
         if(!ready)return;
-        try{
-            boolean playing=video.isPlaying();
-            player.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(value).setPitch(1f));
-            if(!playing)player.pause();
-            rate=value;((Button)tracks.getChildAt(3)).setText(value+"×");
-        }catch(RuntimeException ex){notice("Speed unavailable for this source");}
+        video.setPlaybackSpeed(value);rate=value;
+        ((Button)tracks.getChildAt(3)).setText(value+"×");
+    }
+    void load(String url,long pos,boolean playNow){
+        current=url;ready=false;captions.setText("");
+        MediaItem.Builder item=new MediaItem.Builder().setUri(url);
+        if(external!=null&&!external.isEmpty()){
+            String mime=external.toLowerCase(java.util.Locale.ROOT).contains(".srt")?MimeTypes.APPLICATION_SUBRIP:MimeTypes.TEXT_VTT;
+            if(external.startsWith("content:"))mime=subtitleMime;
+            item.setSubtitleConfigurations(java.util.Collections.singletonList(new MediaItem.SubtitleConfiguration.Builder(Uri.parse(external))
+                .setMimeType(mime).setLabel("External subtitles").setSelectionFlags(C.SELECTION_FLAG_DEFAULT).build()));
+        }
+        video.setMediaItem(item.build(),Math.max(0,pos));video.prepare();video.setPlayWhenReady(playNow);
+    }
+    String subtitleMime=MimeTypes.APPLICATION_SUBRIP;
+    void pickSub(){
+        pausedForPicker=video.getPlayWhenReady();video.pause();
+        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),73);}
+        catch(ActivityNotFoundException e){notice("No file picker available");video.setPlayWhenReady(pausedForPicker);}
+    }
+    protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=73||video==null)return;
+        if(result!=RESULT_OK||data==null||data.getData()==null){video.setPlayWhenReady(pausedForPicker);return;}
+        Uri uri=data.getData();
+        try(android.database.Cursor cursor=getContentResolver().query(uri,new String[]{"_display_name"},null,null,null)){
+            String name=cursor!=null&&cursor.moveToFirst()?cursor.getString(0).toLowerCase(java.util.Locale.ROOT):"";
+            if(!"content".equals(uri.getScheme())||!(name.endsWith(".vtt")||name.endsWith(".srt")))throw new IOException();
+            subtitleMime=name.endsWith(".vtt")?MimeTypes.TEXT_VTT:MimeTypes.APPLICATION_SUBRIP;
+            external=uri.toString();clear(C.TRACK_TYPE_TEXT,false);
+            load(current,video.getCurrentPosition(),pausedForPicker);
+        }catch(Exception e){notice("Choose an SRT or WebVTT file");video.setPlayWhenReady(pausedForPicker);}
+    }
+    void clear(int type,boolean disable){
+        video.setTrackSelectionParameters(video.getTrackSelectionParameters().buildUpon()
+            .clearOverridesOfType(type).setTrackTypeDisabled(type,disable).build());
+    }
+    void switchFile(String url){
+        if(current.equals(url))return;
+        lastChange=SystemClock.elapsedRealtime();checkpoint();
+        load(url,video.getCurrentPosition(),video.getPlayWhenReady());
+    }
+    void adapt(boolean force){
+        if(!autoFiles||urls==null||!ready||(!force&&!video.isPlaying())||(!force&&SystemClock.elapsedRealtime()-lastChange<30000))return;
+        long bps=androidx.media3.exoplayer.upstream.DefaultBandwidthMeter.getSingletonInstance(this).getBitrateEstimate();
+        int target=Renditions.target(bps);
+        String best=null;int diff=Integer.MAX_VALUE;
+        for(int i=0;i<urls.length;i++){
+            if(failed.contains(urls[i]))continue;
+            int h=Integer.parseInt(names[i].replace("p",""));
+            int distance=h<=target?target-h:2000+h;
+            if(distance<diff){diff=distance;best=urls[i];}
+        }
+        if(best!=null)switchFile(best);
     }
     void options(int which){
-        if(!ready)return;
-
-        if(which==1||which==2){chooseTracks(which==1);return;}
+        if(!ready){notice("Loading track information…");return;}
         if(which==3){
             float[] rates={.5f,.75f,1,1.25f,1.5f,1.75f,2};
             String[] labels=new String[rates.length];
             for(int i=0;i<rates.length;i++)labels[i]=(rates[i]==rate?"✓ ":"")+rates[i]+"×";
-            new AlertDialog.Builder(this).setTitle("Playback speed").setItems(labels,(d,i)->speed(rates[i])).show();
-            return;
+            new AlertDialog.Builder(this).setTitle("Playback speed").setItems(labels,(d,i)->speed(rates[i])).show();return;
         }
-        String[] urls=getIntent().getStringArrayExtra("variants"),names=getIntent().getStringArrayExtra("qualities");
-        if(urls==null||urls.length<2||names==null||names.length!=urls.length){
-            int height=0;
-            try{height=player.getVideoHeight();}catch(RuntimeException ignored){}
-            notice(height>0?"Source controlled · "+height+"p":"Source controlled");return;
+        int type=which==0?C.TRACK_TYPE_VIDEO:which==1?C.TRACK_TYPE_AUDIO:C.TRACK_TYPE_TEXT;
+        java.util.List<String> labels=new java.util.ArrayList<>();
+        java.util.List<Runnable> actions=new java.util.ArrayList<>();
+        boolean multi=urls!=null&&names!=null&&urls.length>1&&urls.length==names.length;
+        boolean files=multi&&getIntent().getBooleanExtra("wiki",false);
+        Format now=video.getVideoFormat();
+        boolean overridden=false;
+        for(TrackSelectionOverride o:video.getTrackSelectionParameters().overrides.values())if(o.getType()==type)overridden=true;
+        int videoOptions=0;
+        for(Tracks.Group g:video.getCurrentTracks().getGroups())if(g.getType()==C.TRACK_TYPE_VIDEO)
+            for(int i=0;i<g.length;i++)if(g.isTrackSupported(i))videoOptions++;
+        if(which==0){
+            if(files||videoOptions>1){
+            if(!files||autoFiles)labels.add((!overridden?"✓ ":"")+"Auto"+(now!=null&&now.height>0?"  ·  "+now.height+"p":""));
+            else labels.add("Auto");
+            actions.add(()->{clear(type,false);autoFiles=files;adapt(true);});
+            }
+            if(multi)for(int k=0;k<urls.length;k++){
+                String url=urls[k];labels.add((url.equals(current)&&!autoFiles?"✓ ":"")+names[k]);
+                actions.add(()->{autoFiles=false;clear(type,false);switchFile(url);});
+            }
         }
-        String[] choices=names.clone();
-        for(int i=0;i<urls.length;i++)if(urls[i].equals(current))choices[i]="✓ "+choices[i];
-        new AlertDialog.Builder(this).setTitle("Video quality").setItems(choices,(d,i)->{
-            if(!ready||current.equals(urls[i]))return;
-            pending=video.getCurrentPosition();resumeSwitch=video.isPlaying();checkpoint();ready=false;
-            current=urls[i];timer.removeCallbacks(save);tracks.setVisibility(View.GONE);
-            video.setVideoURI(Uri.parse(current));
-        }).show();
+        if(which==2){
+            labels.add("Subtitles off");actions.add(()->{clear(type,true);captions.setText("");});
+            labels.add("Load .srt or .vtt file…");actions.add(this::pickSub);
+        }
+        int count=0;
+        for(Tracks.Group group:video.getCurrentTracks().getGroups()){
+            if(group.getType()!=type||(files&&which==0))continue;
+            for(int k=0;k<group.length;k++){
+                if(!group.isTrackSupported(k))continue;
+                final int index=k;
+                Format f=group.getTrackFormat(k);
+                String lang=f.language==null||"und".equals(f.language)?"Original":java.util.Locale.forLanguageTag(f.language).getDisplayLanguage(java.util.Locale.ENGLISH);
+                String label=which==0?(f.height>0?f.height+"p":"Video"):(f.label==null?lang:f.label+" · "+lang);
+                if(which!=2&&f.bitrate>0)label+="  ·  "+(f.bitrate/1000)+" kbps";
+                if(which==1&&f.channelCount>0)label+="  ·  "+f.channelCount+" ch";
+                labels.add((group.isTrackSelected(k)&&(which!=0||overridden)?"✓ ":"")+label);
+                count++;
+                actions.add(()->{
+                    video.setTrackSelectionParameters(video.getTrackSelectionParameters().buildUpon()
+                        .setTrackTypeDisabled(type,false).setOverrideForType(new TrackSelectionOverride(group.getMediaTrackGroup(),index)).build());
+                    if(which==1&&f.language!=null)db.edit().putString(audioKey(),f.language).apply();
+                });
+            }
+        }
+        String title=which==0?(count<=1&&!multi?"Quality · single source":"Video quality"):which==1?"Audio languages":"Subtitles";
+        if(which==2&&count==0)title="No embedded subtitles";
+        if(labels.isEmpty()){notice(which==0?"No selectable video quality":"No playable audio tracks in this source");return;}
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels.toArray(new String[0]),(d,i)->actions.get(i).run()).show();
     }
+    String audioKey(){return "audio:"+getIntent().getIntExtra("profile",1);}
     final Runnable hideTracks=()->{
         if(this.ready && video.isPlaying() && !tracks.hasFocus() && !this.scrubbing) hidePanel();
     };
@@ -62,39 +148,6 @@ public class Screen extends Activity {
     void reveal(){
         if(!ready||isInPictureInPictureMode())return;
         transport.setVisibility(View.VISIBLE);timeline.setVisibility(View.VISIBLE);tracks.setVisibility(View.VISIBLE);timer.removeCallbacks(hideTracks);timer.postDelayed(hideTracks,5500);
-    }
-    void chooseTracks(boolean audio){
-        if(!ready||player==null)return;
-        reveal();
-        try{
-            MediaPlayer.TrackInfo[] available=player.getTrackInfo();
-            java.util.List<String> names=new java.util.ArrayList<>();
-            java.util.List<Integer> indexes=new java.util.ArrayList<>();
-            for(int i=0;i<available.length;i++){
-                MediaPlayer.TrackInfo t=available[i];
-                int kind=t.getTrackType();
-                if(audio?kind!=2:(kind!=3&&kind!=4))continue;
-                String code=t.getLanguage();
-                String language=code==null||code.equals("und")?"Unlabelled":java.util.Locale.forLanguageTag(code.replace('_','-')).getDisplayLanguage(java.util.Locale.ENGLISH);
-                String label=(kind==2?"Audio":"Subtitles")+" · "+language+"  #"+(i+1);
-                if(player.getSelectedTrack(kind)==i)label="✓ "+label;
-                names.add(label);indexes.add(i);
-            }
-            if(names.isEmpty()){notice("No selectable tracks in this source");return;}
-            if(!audio)names.add("Subtitles off");
-            new AlertDialog.Builder(this).setTitle(audio?"Audio language":"Subtitles").setItems(names.toArray(new String[0]),(dialog,n)->{
-                try{
-                    if(n==indexes.size()){
-                        for(int type:new int[]{3,4}){int id=player.getSelectedTrack(type);if(id>=0)player.deselectTrack(id);}
-                    }else{
-                        int index=indexes.get(n);player.selectTrack(index);
-                        String code=available[index].getLanguage();
-                        if(available[index].getTrackType()==2&&code!=null&&!code.equals("und"))
-                            db.edit().putString("audio:"+getIntent().getIntExtra("profile",1),code).apply();
-                    }
-                }catch(RuntimeException e){notice("This codec or track is unavailable");}
-            }).show();
-        }catch(RuntimeException e){notice("Track selection unavailable");}
     }
     void notice(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
     public boolean dispatchTouchEvent(android.view.MotionEvent event){
@@ -110,7 +163,7 @@ public class Screen extends Activity {
     String clock(int ms){return android.text.format.DateUtils.formatElapsedTime(Math.max(0,ms)/1000);}
     void toggle(){
         if(!ready)return;
-        if(video.isPlaying())video.pause();else video.start();
+        if(video.isPlaying())video.pause();else video.play();
         play.invalidate();reveal();
     }
     void skip(int by){
@@ -151,7 +204,7 @@ public class Screen extends Activity {
     }
     final Runnable tick=new Runnable(){public void run(){
         if(ready && timeline.getVisibility()==View.VISIBLE){
-            int total=video.getDuration(),pos=video.getCurrentPosition();
+            int total=video.getDuration()>0?(int)video.getDuration():0,pos=(int)video.getCurrentPosition();
             progress.setEnabled(total>0);
             if(!scrubbing){progress.setMax(Math.max(1,total));progress.setProgress(pos);elapsed.setText(clock(pos));}
             duration.setText(total>0?clock(total):"LIVE");
@@ -181,7 +234,7 @@ public class Screen extends Activity {
         });
         timeline.addView(elapsed);timeline.addView(progress,new LinearLayout.LayoutParams(0,dp(48),1));timeline.addView(duration);
         frame.addView(timeline,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
-        hidePanel();video.setOnClickListener(v->reveal());timer.post(tick);
+        hidePanel();surface.setOnClickListener(v->reveal());timer.post(tick);
     }
     SharedPreferences db;
     String key;
@@ -192,7 +245,7 @@ public class Screen extends Activity {
     };
     void checkpoint(){
         if(ready&&!finished&&video.getCurrentPosition()>0)
-            db.edit().putInt(key,video.getCurrentPosition()).apply();
+            db.edit().putInt(key,(int)video.getCurrentPosition()).apply();
     }
     protected void onCreate(Bundle state){
         super.onCreate(state);
@@ -200,8 +253,9 @@ public class Screen extends Activity {
         db=getSharedPreferences("shelf",0);key=getIntent().getStringExtra("key");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.BLACK);
-        video=new VideoView(this);
-        frame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+        video=new ExoPlayer.Builder(this).build();
+        surface=new SurfaceView(this);surface.setFocusable(true);video.setVideoSurfaceView(surface);
+        frame.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         ProgressBar wait=new ProgressBar(this);frame.addView(wait,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         current=getIntent().getStringExtra("url");
         tracks=new LinearLayout(this);tracks.setVisibility(View.GONE);
@@ -226,58 +280,60 @@ public class Screen extends Activity {
         corner.setMarginEnd(dp(12));frame.addView(tracks,corner);
         setContentView(frame);
         installPlayer(frame);
-        video.setOnPreparedListener(mp->{
-            wait.setVisibility(View.GONE);ready=true;player=mp;reveal();
-            timer.removeCallbacks(tick);timer.post(tick);
-            String preferred=db.getString("audio:"+getIntent().getIntExtra("profile",1),"");
-            if(!preferred.isEmpty())try{
-                MediaPlayer.TrackInfo[] all=mp.getTrackInfo();
-                for(int n=0;n<all.length;n++)if(all[n].getTrackType()==2&&preferred.equals(all[n].getLanguage())){mp.selectTrack(n);break;}
-            }catch(RuntimeException ignored){}
-            int pos=pending>=0?pending:db.getInt(key,0);pending=-1;
-            if(pos>0&&pos<mp.getDuration()-1000)video.seekTo(pos);
-            if(resumeSwitch)video.start();else video.pause();if(rate!=1)speed(rate);timer.removeCallbacks(save);timer.postDelayed(save,5000);
-            String sub=getIntent().getStringExtra("sub");
-            if(sub!=null&&!sub.isEmpty())subtitle(sub);
+        captions=stamp();captions.setTextSize(19);captions.setShadowLayer(6,0,2,Color.BLACK);
+        captions.setBackgroundColor(0xaa000000);captions.setPadding(dp(6),0,dp(6),0);
+        captions.setVisibility(View.GONE);
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        cp.bottomMargin=dp(68);frame.addView(captions,cp);
+        String preferred=db.getString(audioKey(),"");
+        if(!preferred.isEmpty())video.setTrackSelectionParameters(video.getTrackSelectionParameters().buildUpon().setPreferredAudioLanguage(preferred).build());
+        video.addListener(new Player.Listener(){
+            public void onCues(androidx.media3.common.text.CueGroup group){
+                StringBuilder text=new StringBuilder();
+                for(androidx.media3.common.text.Cue cue:group.cues)if(cue.text!=null){
+                    if(text.length()>0)text.append("\n");text.append(cue.text);
+                }
+                captions.setText(text);captions.setVisibility(text.length()>0?View.VISIBLE:View.GONE);
+            }
+            public void onVideoSizeChanged(VideoSize size){fit(frame,size);}
+            public void onPlaybackStateChanged(int state){
+                wait.setVisibility(state==Player.STATE_BUFFERING?View.VISIBLE:View.GONE);
+                if(state==Player.STATE_READY){
+                    ready=true;reveal();timer.removeCallbacks(save);timer.postDelayed(save,5000);
+                }else if(state==Player.STATE_ENDED){finished=true;db.edit().remove(key).apply();finish();}
+            }
+            public void onPlayerError(PlaybackException error){
+                ready=false;failed.add(current);
+                if(getIntent().getBooleanExtra("wiki",false)){
+                    String original=getIntent().getStringExtra("url");
+                    if(!failed.contains(original)){
+                        notice("Source unavailable. Trying original quality.");
+                        autoFiles=true;load(original,video.getCurrentPosition(),video.getPlayWhenReady());return;
+                    }
+                }
+                notice("Playback unavailable · "+error.getErrorCodeName());finish();
+            }
         });
-        video.setOnCompletionListener(mp->{finished=true;db.edit().remove(key).apply();finish();});
-        video.setOnErrorListener((mp,what,extra)->{
-            ready=false;
-            Toast.makeText(this,"Playback unavailable. Check file access, codec or stream URL.",Toast.LENGTH_LONG).show();
-            finish();return true;
+        frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(video!=null&&(r-l!=or-ol||b-t!=ob-ot))fit(frame,video.getVideoSize());
         });
-        video.setVideoURI(Uri.parse(current));
-        video.requestFocus();
+        urls=getIntent().getStringArrayExtra("variants");names=getIntent().getStringArrayExtra("qualities");
+        autoFiles=getIntent().getBooleanExtra("wiki",false);lastChange=SystemClock.elapsedRealtime()-20000;
+        external=getIntent().getStringExtra("sub");
+        load(current,db.getInt(key,0),true);surface.requestFocus();
     }
-    void subtitle(String link){
-        new Thread(()->{
-            try{
-                HttpURLConnection c=(HttpURLConnection)new URL(link).openConnection();
-                c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);
-                try(InputStream in=c.getInputStream()){
-                    ByteArrayOutputStream out=new ByteArrayOutputStream();
-                    byte[] buffer=new byte[4096];int n;
-                    while((n=in.read(buffer))!=-1){if(out.size()+n>1000000)throw new IOException();out.write(buffer,0,n);}
-                    runOnUiThread(()->{
-                        if(isDestroyed()||!ready)return;
-                        try{
-                            MediaFormat fmt=MediaFormat.createSubtitleFormat("text/vtt","und");
-                            fmt.setInteger(MediaFormat.KEY_IS_DEFAULT,1);
-                            fmt.setInteger(MediaFormat.KEY_IS_AUTOSELECT,1);
-                            video.addSubtitleSource(new ByteArrayInputStream(out.toByteArray()),fmt);
-                        }catch(Exception ignored){subtitleError();}
-                    });
-                }finally{c.disconnect();}
-            }catch(Exception e){runOnUiThread(this::subtitleError);}
-        }).start();
+    void fit(FrameLayout frame,VideoSize s){
+        if(s.width<=0||s.height<=0||frame.getWidth()==0||frame.getHeight()==0)return;
+        float ratio=s.width*s.pixelWidthHeightRatio/s.height;
+        int w=Math.min(frame.getWidth(),Math.round(frame.getHeight()*ratio));
+        surface.setLayoutParams(new FrameLayout.LayoutParams(w,Math.round(w/ratio),Gravity.CENTER));
     }
-    void subtitleError(){Toast.makeText(this,"WebVTT captions unavailable",Toast.LENGTH_SHORT).show();}
     public boolean dispatchKeyEvent(KeyEvent e){
         if(ready){
             int k=e.getKeyCode();
             if(tracks.hasFocus()){
                 if(k==KeyEvent.KEYCODE_DPAD_DOWN||k==KeyEvent.KEYCODE_BACK){
-                    if(e.getAction()==KeyEvent.ACTION_UP){video.requestFocus();hidePanel();}return true;
+                    if(e.getAction()==KeyEvent.ACTION_UP){surface.requestFocus();hidePanel();}return true;
                 }
                 return super.dispatchKeyEvent(e);
             }
@@ -312,5 +368,5 @@ public class Screen extends Activity {
     protected void onResume(){super.onResume();if(isFinishing())return;if(!Session.valid()){Session.lock(this);return;}Session.active();Cloud.check(this);}
     protected void onPause(){if(video==null){super.onPause();return;}checkpoint();if(!isInPictureInPictureMode())video.pause();super.onPause();}
     protected void onStop(){authTimer.removeCallbacks(heartbeat);if(video!=null){checkpoint();video.pause();}Session.left();super.onStop();}
-    protected void onDestroy(){timer.removeCallbacksAndMessages(null);if(video!=null){video.stopPlayback();}super.onDestroy();}
+    protected void onDestroy(){timer.removeCallbacksAndMessages(null);if(video!=null){video.release();}super.onDestroy();}
 }

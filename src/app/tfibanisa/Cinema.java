@@ -214,6 +214,8 @@ public class Cinema extends Activity {
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
             if(!features.isEmpty())hero(features.get(0));
             browse(false);
+            panel.addView(button("Sintel   ·   Auto HD + captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd",""))));
+            panel.addView(button("Angel One   ·   Audio & subtitle demo",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd",""))));
             panel.addView(button("Browse all categories  ›",()->discover.list("Explore",LibraryFeed.labels,discover::choose)));
             rail("Continue watching",resume);
             rail("Full movies · 60+ minutes",features);
@@ -252,7 +254,15 @@ public class Cinema extends Activity {
     }
     void play(Film f){play(f,null,null);}
     void play(Film f,String[] variants,String[] names){
-        startActivity(new Intent(this,Screen.class).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+        int[] sizes=Renditions.heights(f.url);
+        boolean wiki=variants==null&&sizes!=null;
+        if(wiki){
+            variants=new String[sizes.length];names=new String[sizes.length];
+            for(int i=0;i<sizes.length;i++){
+                names[i]=sizes[i]+"p";variants[i]=f.url.replace(".480p.vp9.", "."+names[i]+".vp9.");
+            }
+        }
+        startActivity(new Intent(this,Screen.class).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){
         String[] options={position(f)>0?"Resume playback":"Play",

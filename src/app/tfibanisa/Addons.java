@@ -145,7 +145,17 @@ final class Addons {
                             variants[k]=links.get(k).optString("url");
                             qualities[k]=labels.get(k);
                         }
-                        host.play(new Film(title,"",0,variants[j],""),variants,qualities);
+                        String caption="";
+                        org.json.JSONArray subs=links.get(j).optJSONArray("subtitles");
+                        if(subs!=null)for(int n=0;n<subs.length();n++){
+                            try{
+                                String link=subs.getJSONObject(n).getString("url");
+                                Protocol.checked(link);
+                                String path=android.net.Uri.parse(link).getPath().toLowerCase(java.util.Locale.ROOT);
+                                if(path.endsWith(".vtt")||path.endsWith(".srt")){caption=link;break;}
+                            }catch(Exception ignored){}
+                        }
+                        host.play(new Film(title,"",0,variants[j],caption),variants,qualities);
                     }else{
                         String[] choices=labels.subList(0,links.size()).toArray(new String[0]);
                         new AlertDialog.Builder(host).setTitle("Save · "+title).setItems(choices,

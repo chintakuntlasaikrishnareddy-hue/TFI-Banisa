@@ -1,6 +1,6 @@
 # TFI Banisa · 0.6.0 test edition
 
-Independent Java app for Android 8+ and Android TV. This project uses native Android views, VideoView and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
+Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
 ## Changes in 0.5
 
@@ -38,7 +38,7 @@ Import a UTF-8 JSON file with at most 500 entries and 512000 bytes. Each import 
 [{"title":"My short film","year":2026,"tags":"Telugu comedy family","url":"https://example.org/my-film.mp4","subtitle":"https://example.org/my-film.vtt"}]
 ```
 
-Title and URL are required. WebVTT is optional and depends on Android caption settings and platform support. Use direct URLs, no DRM, cookies, passwords or secret tokens. URLs are stored in app preferences on the device. Only import trusted files. The player connects to the media and subtitle hosts when you play. Clear all removes local data for all profiles. Remove app permissions through Android to revoke persistent file access.
+Title and URL are required. SRT and WebVTT text sidecars are optional. Use direct URLs, no DRM, cookies, passwords or secret tokens. URLs are stored in app preferences on the device. Only import trusted files. The player connects to the media and subtitle hosts when you play. Clear all removes local data for all profiles. Remove app permissions through Android to revoke persistent file access.
 
 ## How ranking works
 
@@ -138,3 +138,11 @@ Tap video to show the playback panel. Use the center control to play or pause. T
 Apple TV is the first home catalog shortcut. Enter Apple TV or Apple TV+ in search and submit to open the selection. These titles are curated. Playback requires a compatible provider.
 
 Choose the original picture again to recrop older profile thumbnails. New pictures are rotated according to embedded orientation and cropped around a detected face on the device, with a centered fallback.
+
+## Preview 0.6.2
+
+Tap the video or press Up on TV. Quality lists the supported tracks in HLS and DASH streams. Auto follows bandwidth and buffer conditions for adaptive streams. Single MP4 files cannot add encodes. For 15 Wikimedia shorts, Auto checks estimated bandwidth after playback begins and switches between separately hosted files. A brief reload can occur. A manual choice suspends switching. Quality availability can change.
+
+Use Sintel to try multiple resolutions and text captions. Angel One is a short multilingual DASH test. Both are Google Shaka demo streams. Audio lists supported tracks, including a single original track if present. The subtitle menu lists embedded tracks and can open a local UTF-8 .srt or .vtt file for the current playback session. The overlay renders text, not bitmap subtitles. Only the first compatible sidecar from a provider is loaded.
+
+Build dependencies are pinned in player.lock. Install unzip as well as the Android tools above. See PLAYER-LICENSE.txt for the player library license.

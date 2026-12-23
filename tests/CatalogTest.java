@@ -13,6 +13,18 @@ public class CatalogTest {
             assert (f.url.startsWith("https://upload.wikimedia.org/") && f.url.endsWith(".webm")) || (f.url.startsWith("https://archive.org/download/") && f.url.endsWith(".mp4"));
             assert !f.artwork.isEmpty() && art.contains(" "+f.artwork+" ");
         }
+        int variants=0,adaptive=0;
+        for(Film f:films){
+            int[] sizes=Renditions.heights(f.url);
+            if(sizes==null)continue;
+            adaptive++;
+            assert Arrays.binarySearch(sizes,480)>=0;
+            assert Arrays.binarySearch(sizes,1080)>=0;
+            variants+=sizes.length-1;
+        }
+        assert adaptive==15 && variants==32;
+        assert Renditions.target(500000)==360 && Renditions.target(1700000)==480;
+        assert Renditions.target(3000000)==720 && Renditions.target(6000000)==1080;
         String src=new String(Files.readAllBytes(Paths.get("src/app/tfibanisa/Cinema.java")),"UTF-8");
         assert !src.contains("ACTION_VIEW");
         assert src.contains("new Intent(this,Screen.class)");
