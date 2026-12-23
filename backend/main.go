@@ -263,7 +263,12 @@ func main() {
 	bearer := os.Getenv("DELIVERY_TOKEN")
 	key := os.Getenv("OTP_SECRET")
 	u, err := url.Parse(endpoint)
-	if err != nil || u.Scheme != "https" || u.Host == "" || len(key) < 32 || bearer == "" || os.Getenv("DATABASE_URL") == "" {
+	direct := os.Getenv("DELIVERY_MODE") == "direct"
+	valid := err == nil && u.Scheme == "https" && u.Host != "" && bearer != ""
+	if direct {
+		valid = os.Getenv("RESEND_API_KEY") != "" && os.Getenv("MAIL_FROM") != "" && sidPattern.MatchString(os.Getenv("TWILIO_ACCOUNT_SID")) && os.Getenv("TWILIO_AUTH_TOKEN") != "" && os.Getenv("TWILIO_FROM") != ""
+	}
+	if !valid || len(key) < 32 || os.Getenv("DATABASE_URL") == "" {
 		log.Fatal("configure database, HTTPS delivery and secrets")
 	}
 	db, err := sql.Open("postgres", os.Getenv("DATABASE_URL"))
@@ -276,6 +281,9 @@ func main() {
 	}
 	client := http.Client{Timeout: 8 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	deliver := func(m Message) error {
+		if direct {
+			return directSend(&client, m)
+		}
 		b, _ := json.Marshal(m)
 		r, err := http.NewRequest("POST", endpoint, bytes.NewReader(b))
 		if err != nil {
