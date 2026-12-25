@@ -54,13 +54,18 @@ final class Hub {
         if(o.optString("id").isEmpty())h.discover.search(name,kind.equals("series")?1:0);
         else h.browser.title(Discover.C,kind,o);
     }
-    void open(String service){
+    void open(String service){open(service,false);}
+    void open(String service,boolean directOnly){
         Browse.Sheet sheet=h.browser.new Sheet(service,"CATALOG PICKS");
-        sheet.content.addView(h.label("Selections only · Playback depends on your sources.",13,Cinema.MUTED));
+        sheet.row(directOnly?"Show all listings":"Only linked movies","",()->{sheet.dialog.dismiss();open(service,!directOnly);});
+        int displayed=0;
         for(String kind:new String[]{"movie","series"}){
             boolean first=true;
             for(JSONObject o:entries){
                 if(!service.equals(o.optString("service"))||!kind.equals(o.optString("type")))continue;
+                boolean linked=kind.equals("movie")&&h.browser.direct(o.optString("id"),o.optString("name"),o.optInt("releaseInfo",0));
+                if(directOnly&&!linked)continue;
+                displayed++;
                 if(first){sheet.content.addView(h.label(kind.equals("movie")?"Films":"Series",18,Cinema.GOLD));first=false;}
                 LinearLayout row=h.stack(true);row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(h.dp(6),h.dp(6),h.dp(6),h.dp(6));
@@ -69,7 +74,7 @@ final class Hub {
                 LinearLayout copy=h.stack(false);copy.setPadding(h.dp(10),0,0,0);
                 copy.addView(h.label(o.optString("name"),16,Cinema.PAPER));
                 String year=o.optString("releaseInfo");
-                copy.addView(h.label((year.isEmpty()?"":year+"   ·   ")+(kind.equals("series")?"Episodes":"Tap to play"),12,Cinema.GOLD));
+                copy.addView(h.label((year.isEmpty()?"":year+"   ·   ")+(kind.equals("series")?"Episode listings":linked?"▶  Linked video":"Catalog · Check availability"),12,Cinema.GOLD));
                 row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
                 h.focus(row,0xff202027);row.setOnClickListener(v->select(o));
                 row.setOnLongClickListener(v->{h.browser.info(Discover.C,kind,o);return true;});
@@ -77,6 +82,11 @@ final class Hub {
                 sheet.content.addView(row,lp);
                 if(o.has("poster"))h.discover.image(art,o.optString("poster"));
             }
+        }
+        if(directOnly){
+            if(displayed==0)sheet.content.addView(h.label("No linked films here yet. This catalog does not include subscription video.",15,Cinema.PAPER));
+            sheet.row("Watch free","All direct video links",this::free);
+            return;
         }
         if(service.equals("Crunchyroll"))sheet.row("Browse more anime","Kitsu",()->h.discover.choose(2));
         sheet.row("Global release schedule","All tracked platforms",()->{sheet.dialog.dismiss();day(LocalDate.now());});

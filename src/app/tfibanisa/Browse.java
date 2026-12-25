@@ -157,8 +157,15 @@ final class Browse {
     void sources(String type,String id,String title,int year){
         resolve(type,id,title,year,true);
     }
+    String linkKey(String type,String id){
+        return SourceMatch.MOLE.equals(id)?h.profile+":omFile":h.profile+":linked:"+type+":"+id;
+    }
+    boolean direct(String id,String name,int year){
+        return !h.db.getString(linkKey("movie",id),"").isEmpty()||
+            !SourceMatch.find(h.films,name,id,year).isEmpty();
+    }
     void resolve(String type,String id,String title,int year,boolean auto){
-        String key=SourceMatch.MOLE.equals(id)?h.profile+":omFile":h.profile+":linked:"+type+":"+id;
+        String key=linkKey(type,id);
         List<Film> matches=SourceMatch.find(h.films,title,id,year);
         String file=h.db.getString(key,"");
         if(!file.isEmpty())matches.add(0,new Film(title,"",year,file,""));
@@ -178,8 +185,16 @@ final class Browse {
         }
         s.empty=()->{
             if(auto){
-                s.dialog.dismiss();
-                h.toast(s.errors>0?"Could not load video. Try again later.":"No playable video available for "+title);
+                s.opening=false;
+                s.status.setVisibility(View.GONE);
+                s.dialog.getWindow().setLayout(Math.min(h.dp(440),h.getResources().getDisplayMetrics().widthPixels),Math.min(h.dp(450),(int)(h.getResources().getDisplayMetrics().heightPixels*.9)));
+                String why=s.errors>0?"Some video sources did not respond.":s.requests.isEmpty()?
+                    "This listing has no linked video or compatible source.":
+                    "Catalog only. No matching video was returned by the sources checked ("+s.requests.size()+").";
+                s.content.addView(h.label(why,15,Cinema.PAPER));
+                if(s.errors>0)s.row("Retry","",()->{s.dialog.dismiss();resolve(type,id,title,year,true);});
+                s.row("Watch free","Other movies with direct links",()->{s.dialog.dismiss();h.hub.free();});
+                s.row("Use my video","Link a file for this title",()->{s.dialog.dismiss();h.chooseFile(title,key,year);});
                 return;
             }
             String reason=s.errors>0?"A provider could not be reached. No other source returned a playable video.":
@@ -234,7 +249,7 @@ final class Browse {
         if(s.pending==0&&s.found==0)s.empty.run();
         if(auto){
             s.status.postDelayed(()->{
-                if(s.dialog.isShowing()&&s.found==0){
+                if(s.opening&&s.dialog.isShowing()&&s.found==0){
                     s.dialog.dismiss();h.toast("Video lookup timed out. Try again.");
                 }
             },15000);

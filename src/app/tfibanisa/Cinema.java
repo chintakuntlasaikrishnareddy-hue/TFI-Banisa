@@ -210,7 +210,7 @@ public class Cinema extends Activity {
             panel.addView(button(channel+"   ·   Browse catalog   ›",()->hub.open(channel)));return;
         }
         if(searching&&isMole(term)){
-            panel.addView(button("O.M. Operation Mole   ·   Play   ›",this::mole));return;
+            panel.addView(button("O.M. Operation Mole   ·   Check availability   ›",this::mole));return;
         }
         if(searching&&(term.equalsIgnoreCase("appletv")||term.equalsIgnoreCase("appletv+"))){
             TextView direct=button("Apple TV   ·   Browse films & series   ›",()->discover.platform(0));
@@ -324,7 +324,7 @@ public class Cinema extends Activity {
             section("Spotlight");
             spotlight(strip,"MULTI-AUDIO","Big Buck Bunny","Telugu · Hindi · English narration",this::multiAudio,0xff23433e);
             boolean linked=!db.getString(profile+":omFile","").isEmpty()||!SourceMatch.find(films,"Operation Mole",SourceMatch.MOLE,2026).isEmpty();
-            spotlight(strip,linked?"MY SOURCES":"CATALOG","O.M. Operation Mole",linked?"Play linked video":"Tap to play",this::mole,0xff472f29);
+            spotlight(strip,linked?"MY SOURCES":"CATALOG","O.M. Operation Mole",linked?"Play linked video":"Catalog · Check availability",this::mole,0xff472f29);
             spotlight(strip,"ADAPTIVE HD","Sintel","Short film · Captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd","")),0xff372f50);
             spotlight(strip,"AUDIO DEMO","Angel One","Languages & subtitles",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd","")),0xff213d51);
             spot.addView(strip);panel.addView(spot);

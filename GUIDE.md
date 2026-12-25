@@ -1,4 +1,4 @@
-# TFI Banisa · 0.8.1 test edition
+# TFI Banisa · 0.8.2 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -196,3 +196,7 @@ To check on phone or TV, open Watch free and choose The General (1926). Its sour
 ### One-tap playback in 0.8.1
 
 Tap a movie to resume or play a linked file, a library match, or the first compatible stream. With no match, the app reports availability without requesting an add-on. Back cancels a pending lookup. Long-press a library card for details, or a platform movie for its saved-title and manual source options. Series still open episode navigation.
+
+### Availability in 0.8.2
+
+Only linked movies filters platform picks to local library matches and explicitly linked files. This filter does not probe network availability. Catalog entries still check enabled providers on tap. If no stream resolves, choose a file you have permission to play or browse the separate Watch free library. An unreachable provider offers a retry.
