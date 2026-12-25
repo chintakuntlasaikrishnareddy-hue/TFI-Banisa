@@ -84,6 +84,7 @@ final class Browse {
         FrameLayout cover=new FrameLayout(h);cover.setBackground(h.shape(0xff202127,0));cover.setClipToOutline(true);
         cover.addView(h.art(f),-1,-1);s.content.addView(cover,-1,h.dp(h.tv?128:178));
         s.content.addView(h.label(h.info(f),14,Cinema.GOLD));
+        if(!f.credit.isEmpty())s.content.addView(h.label(f.credit,12,Cinema.MUTED));
         int pos=h.position(f);
         if(f.artwork.equals("big-buck-bunny.webp"))s.content.addView(h.label("Original sound  ·  Telugu, Hindi and English narration",14,Cinema.MUTED));
         TextView start=s.row(pos>0?"▶   Resume at "+android.text.format.DateUtils.formatElapsedTime(pos/1000):"▶   Play now","",()->{s.dialog.dismiss();h.play(f);});

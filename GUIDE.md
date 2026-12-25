@@ -1,4 +1,4 @@
-# TFI Banisa · 0.8.2 test edition
+# TFI Banisa · 0.8.3 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -200,3 +200,14 @@ Tap a movie to resume or play a linked file, a library match, or the first compa
 ### Availability in 0.8.2
 
 Only linked movies filters platform picks to local library matches and explicitly linked files. This filter does not probe network availability. Catalog entries still check enabled providers on tap. If no stream resolves, choose a file you have permission to play or browse the separate Watch free library. An unreachable provider offers a retry.
+
+### Independent cinema in 0.8.3
+
+Streams are served by Internet Archive. Long-press a card for credits. These listings use the rights information supplied on each item page.
+
+- [Untitled](https://archive.org/details/untitled_ftheodoreelliott) (2025), f. theodore elliott, [license or rights statement](https://creativecommons.org/licenses/by/4.0/)
+- [Two Distant Figures, Walking, In A High Wind](https://archive.org/details/two-distant-figures) (2023), f. theodore elliott, [license or rights statement](https://creativecommons.org/licenses/by-sa/4.0/)
+- [The Tower (1st August 1966)](https://archive.org/details/the-tower-1st-august-1966) (2023), f. theodore elliott, [license or rights statement](https://creativecommons.org/licenses/by-sa/4.0/)
+- [Sky in 2165](https://archive.org/details/sky-in-2165-2020) (2020), Celestial Film Productions, [license or rights statement](https://creativecommons.org/publicdomain/mark/1.0/)
+- [The Animals](https://archive.org/details/the-animals-hd-720-hd) (2016), Kerstin Cmelka & Mario Mentrup, [license or rights statement](https://creativecommons.org/licenses/by-nd/4.0/)
+- [The Limestone Surveyors](https://archive.org/details/the-limestone-surveyors) (2024), f. theodore elliott, [license or rights statement](https://creativecommons.org/licenses/by-sa/4.0/)

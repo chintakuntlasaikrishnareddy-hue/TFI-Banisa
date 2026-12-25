@@ -4,13 +4,18 @@ import java.nio.file.*;
 public class CatalogTest {
     public static void main(String[] args)throws Exception{
         List<Film> films=Film.collection();
-        assert films.size()==55;
-        assert films.stream().filter(Film::full).count()==37;
+        assert films.size()==61;
+        assert films.stream().filter(Film::full).count()==42;
         Set<String> urls=new HashSet<>();
         String art=new String(Files.readAllBytes(Paths.get("artwork.lock")),"UTF-8");
         for(Film f:films){
             assert urls.add(f.url);
             assert (f.url.startsWith("https://upload.wikimedia.org/") && f.url.endsWith(".webm")) || (f.url.startsWith("https://archive.org/download/") && f.url.endsWith(".mp4"));
+            if(!f.credit.isEmpty()){
+                assert f.credit.contains("creativecommons.org/")&&f.credit.contains("archive.org/details/");
+                assert f.alternate.isEmpty()||f.alternate.startsWith(f.url.substring(0,f.url.lastIndexOf('/')+1));
+                continue;
+            }
             assert !f.artwork.isEmpty() && art.contains(" "+f.artwork+" ");
         }
         int variants=0,adaptive=0;

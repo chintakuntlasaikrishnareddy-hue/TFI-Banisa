@@ -314,9 +314,12 @@ public class Cinema extends Activity {
             for(Film f:originals)if(f.full())features.add(f);else shorts.add(f);
             List<Film> telugu=new ArrayList<>();
             for(Film film:features)if(film.tags.startsWith("Telugu "))telugu.add(film);
+            List<Film> indie=new ArrayList<>();
+            for(Film f:originals)if(!f.credit.isEmpty())indie.add(f);
             hub.strip();
             rail("Continue watching",resume);
             rail("Telugu movies  ·  Full length",telugu);
+            rail("Independent cinema  ·  Direct play",indie);
             if(!features.isEmpty())hero(features.get(0));
             browse(false);
             HorizontalScrollView spot=new HorizontalScrollView(this);spot.setHorizontalScrollBarEnabled(false);
@@ -367,7 +370,10 @@ public class Cinema extends Activity {
         }));
     }
     void play(Film f){
-        if(f.artwork.equals("pd.jpg")&&f.year==1926&&f.title.equals("The General")){
+        if(!f.alternate.isEmpty()){
+            boolean hd=f.url.endsWith(".ia.mp4");
+            play(f,new String[]{f.url,f.alternate},hd?new String[]{"480p","1080p · HEVC"}:new String[]{"1080p","480p"});
+        }else if(f.artwork.equals("pd.jpg")&&f.year==1926&&f.title.equals("The General")){
             String path="/The%20General%20%281926%29.mp4";
             String base=LibraryFeed.IA+"/download/the-general-1926_";
             play(f,new String[]{f.url,base+"202506"+path,base+"202505"+path},
@@ -434,6 +440,7 @@ public class Cinema extends Activity {
         else super.onBackPressed();
     }
     View art(Film f){
+        if(!f.credit.isEmpty())return new Poster(this,f.title);
         if(!f.artwork.isEmpty()){
             if(!covers.containsKey(f.artwork)){
                 try(java.io.InputStream in=getAssets().open(f.artwork)){

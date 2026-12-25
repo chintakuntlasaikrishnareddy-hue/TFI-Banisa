@@ -17,6 +17,13 @@ final class Film {
         film.artwork=art;film.genre=genre;film.duration=duration;
         return film;
     }
+    String credit="",alternate="";
+    static Film independent(String title,int year,String genre,String duration,String url,String author,String license,String alternate){
+        Film film=feature(title,year,"independent "+genre+" "+author,genre,duration,"generated",url);
+        film.credit=author+"\n"+license+"\n"+url.substring(0,url.lastIndexOf('/')).replace("/download/","/details/");
+        film.alternate=alternate;
+        return film;
+    }
     boolean full(){return duration.matches("[0-9]+m")&&Integer.parseInt(duration.substring(0,duration.length()-1))>=60;}
     static List<Film> collection(){
         List<Film> list=new ArrayList<>();
@@ -130,6 +137,24 @@ final class Film {
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1f/Bhoo_Kailas_%281940%29.webm/Bhoo_Kailas_%281940%29.webm.480p.vp9.webm"));
         list.add(feature("Swarga Seema",1945,"Telugu classic స్వర్గసీమ Swargaseema","Drama","117m","teSwar.jpg",
             "https://upload.wikimedia.org/wikipedia/commons/transcoded/f/fb/Swarga_Seema_%281945%29.webm/Swarga_Seema_%281945%29.webm.480p.vp9.webm"));
+        list.add(independent("Untitled",2025,"Experimental","70m",
+            "https://archive.org/download/untitled_ftheodoreelliott/untitle_ftheodoreelliott.mp4",
+            "f. theodore elliott","https://creativecommons.org/licenses/by/4.0/",""));
+        list.add(independent("Two Distant Figures, Walking, In A High Wind",2023,"Independent","66m",
+            "https://archive.org/download/two-distant-figures/HighWind%2814Jun%29_youtube.mp4",
+            "f. theodore elliott","https://creativecommons.org/licenses/by-sa/4.0/","https://archive.org/download/two-distant-figures/HighWind%2814Jun%29_youtube.ia.mp4"));
+        list.add(independent("The Tower (1st August 1966)",2023,"Documentary","68m",
+            "https://archive.org/download/the-tower-1st-august-1966/TheTower_27thJul_youtube.ia.mp4",
+            "f. theodore elliott","https://creativecommons.org/licenses/by-sa/4.0/","https://archive.org/download/the-tower-1st-august-1966/TheTower_27thJul_youtube.mp4"));
+        list.add(independent("Sky in 2165",2020,"Sci-Fi","92m",
+            "https://archive.org/download/sky-in-2165-2020/SKY%20IN%202165%20%282020%29.ia.mp4",
+            "Celestial Film Productions","https://creativecommons.org/publicdomain/mark/1.0/",""));
+        list.add(independent("The Animals",2016,"Drama","82m",
+            "https://archive.org/download/the-animals-hd-720-hd/THE%20ANIMALS-HD720-HD.mp4",
+            "Kerstin Cmelka & Mario Mentrup","https://creativecommons.org/licenses/by-nd/4.0/",""));
+        list.add(independent("The Limestone Surveyors",2024,"Experimental","50m",
+            "https://archive.org/download/the-limestone-surveyors/Surveyors_HB_1080_10MBit.mp4",
+            "f. theodore elliott","https://creativecommons.org/licenses/by-sa/4.0/",""));
         return list;
     }
     static List<Film> read(String json,boolean local)throws Exception{
