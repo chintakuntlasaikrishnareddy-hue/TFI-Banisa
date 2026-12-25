@@ -1,4 +1,4 @@
-# TFI Banisa · 0.8.0 test edition
+# TFI Banisa · 0.8.1 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -192,3 +192,7 @@ Use the add-on manager to refresh a manifest or disable a provider. Enable only 
 Check sources combines direct HTTPS results from enabled compatible add-ons as they arrive. For movie IDs with a year it also searches Internet Archive by title, checks the year and public-domain metadata, and selects an MP4 from each matching record. This lookup sends the film title to Archive. The player uses results received before playback starts. On a playback error it tries the next untried URL at the previous timestamp, with the new source's captions. Cuts may differ. Device files and single streams without alternatives have no fallback.
 
 To check on phone or TV, open Watch free and choose The General (1926). Its source menu includes two alternate Archive versions. Test by switching sources, checking resume, and simulating a failed source on a test network. The unit tests cover URL selection and metadata filtering only.
+
+### One-tap playback in 0.8.1
+
+Tap a movie to resume or play a linked file, a library match, or the first compatible stream. With no match, the app reports availability without requesting an add-on. Back cancels a pending lookup. Long-press a library card for details, or a platform movie for its saved-title and manual source options. Series still open episode navigation.

@@ -130,7 +130,7 @@ final class Discover {
                 JSONObject o=data.get(n);
                 LinearLayout copy=(LinearLayout)row.getChildAt(1);
                 ((TextView)copy.getChildAt(0)).setText(o.optString("name"));
-                ((TextView)copy.getChildAt(1)).setText(o.optString("releaseInfo",o.optString("year"))+(archive?"   Check MP4":"   Catalog only"));
+                ((TextView)copy.getChildAt(1)).setText(o.optString("releaseInfo",o.optString("year"))+(archive?"   Check MP4":"   Tap to open"));
                 image((ImageView)row.getChildAt(0),o.optString("poster"));
                 return row;
             }
@@ -139,6 +139,11 @@ final class Discover {
         if(next!=null)builder.setPositiveButton("More",(d,i)->next.run());
         AlertDialog dialog=builder.show();
         dialog.getWindow().setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,(int)(h.getResources().getDisplayMetrics().heightPixels*.86f));
+        if(!archive)list.setOnItemLongClickListener((parent,v,n,id)->{
+            JSONObject item=data.get(n);
+            h.browser.info(base,type.equals("anime")?item.optString("type","series"):type,item);
+            return true;
+        });
         list.setOnItemClickListener((parent,v,n,id)->{
             JSONObject item=data.get(n);String key=item.optString("id"),title=item.optString("name");
             if(archive){

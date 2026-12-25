@@ -69,9 +69,10 @@ final class Hub {
                 LinearLayout copy=h.stack(false);copy.setPadding(h.dp(10),0,0,0);
                 copy.addView(h.label(o.optString("name"),16,Cinema.PAPER));
                 String year=o.optString("releaseInfo");
-                copy.addView(h.label((year.isEmpty()?"":year+"   ·   ")+(kind.equals("series")?"Episodes":"Check sources"),12,Cinema.GOLD));
+                copy.addView(h.label((year.isEmpty()?"":year+"   ·   ")+(kind.equals("series")?"Episodes":"Tap to play"),12,Cinema.GOLD));
                 row.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
                 h.focus(row,0xff202027);row.setOnClickListener(v->select(o));
+                row.setOnLongClickListener(v->{h.browser.info(Discover.C,kind,o);return true;});
                 LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=h.dp(6);
                 sheet.content.addView(row,lp);
                 if(o.has("poster"))h.discover.image(art,o.optString("poster"));

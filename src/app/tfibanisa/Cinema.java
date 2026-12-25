@@ -210,7 +210,7 @@ public class Cinema extends Activity {
             panel.addView(button(channel+"   ·   Browse catalog   ›",()->hub.open(channel)));return;
         }
         if(searching&&isMole(term)){
-            panel.addView(button("O.M. Operation Mole   ·   Sources   ›",this::mole));return;
+            panel.addView(button("O.M. Operation Mole   ·   Play   ›",this::mole));return;
         }
         if(searching&&(term.equalsIgnoreCase("appletv")||term.equalsIgnoreCase("appletv+"))){
             TextView direct=button("Apple TV   ·   Browse films & series   ›",()->discover.platform(0));
@@ -256,6 +256,7 @@ public class Cinema extends Activity {
             String title=movie.optString("name"),year=movie.optString("releaseInfo","");
             TextView result=button(title+(year.isEmpty()?"":"   ·   "+year)+"   ›",
                 ()->browser.title(Discover.C,"movie",movie));
+            result.setOnLongClickListener(v->{browser.info(Discover.C,"movie",movie);return true;});
             result.setTextColor(GOLD);result.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
             result.getLayoutParams().width=-1;results.addView(result);
         }
@@ -323,7 +324,7 @@ public class Cinema extends Activity {
             section("Spotlight");
             spotlight(strip,"MULTI-AUDIO","Big Buck Bunny","Telugu · Hindi · English narration",this::multiAudio,0xff23433e);
             boolean linked=!db.getString(profile+":omFile","").isEmpty()||!SourceMatch.find(films,"Operation Mole",SourceMatch.MOLE,2026).isEmpty();
-            spotlight(strip,linked?"MY SOURCES":"CATALOG","O.M. Operation Mole",linked?"Open linked sources":"Check add-ons or link a file",this::mole,0xff472f29);
+            spotlight(strip,linked?"MY SOURCES":"CATALOG","O.M. Operation Mole",linked?"Play linked video":"Tap to play",this::mole,0xff472f29);
             spotlight(strip,"ADAPTIVE HD","Sintel","Short film · Captions",()->play(new Film("Sintel","",2010,"https://storage.googleapis.com/shaka-demo-assets/sintel/dash.mpd","")),0xff372f50);
             spotlight(strip,"AUDIO DEMO","Angel One","Languages & subtitles",()->play(new Film("Angel One","",0,"https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd","")),0xff213d51);
             spot.addView(strip);panel.addView(spot);
@@ -504,7 +505,7 @@ public class Cinema extends Activity {
         TextView name=label(f.title,15,PAPER);name.setSingleLine();name.setEllipsize(TextUtils.TruncateAt.END);
         name.setPadding(dp(2),dp(8),0,0);tile.addView(name);
         TextView meta=label(info(f),12,MUTED);meta.setSingleLine();meta.setPadding(dp(2),dp(4),0,0);tile.addView(meta);
-        focus(tile,0);tile.setOnClickListener(v->details(f));tile.setOnLongClickListener(v->{play(f);return true;});
+        focus(tile,0);tile.setOnClickListener(v->play(f));tile.setOnLongClickListener(v->{details(f);return true;});
         return tile;
     }
     void rail(String title,List<Film> items){

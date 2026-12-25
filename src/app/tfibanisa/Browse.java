@@ -21,6 +21,7 @@ final class Browse {
         final TextView status;
         int pending,errors,found;
         Runnable empty;
+        boolean opening;
         final Set<String> seen=new HashSet<>();
         Sheet(String heading,String type){
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -54,6 +55,7 @@ final class Browse {
         }
         void status(){
             status.setVisibility(View.VISIBLE);
+            if(opening){status.setText("Finding video…");return;}
             status.setText((pending>0?"Checking "+pending+" more…   ·   ":"")+found+" results"+
                 (errors>0?"   ·   "+errors+" unavailable":""));
         }
@@ -93,11 +95,17 @@ final class Browse {
         List<Film> others=new ArrayList<>(h.films);others.remove(f);
         others.sort((a,b)->Double.compare(Scout.similarity(f.tags,b.tags),Scout.similarity(f.tags,a.tags)));
         if(!others.isEmpty())s.content.addView(h.label("More like this",17,Cinema.PAPER));
-        for(Film next:others.subList(0,Math.min(5,others.size())))s.row(next.title,h.info(next),()->{s.dialog.dismiss();detail(next);});
+        for(Film next:others.subList(0,Math.min(5,others.size())))s.row(next.title,h.info(next),()->{s.dialog.dismiss();h.play(next);});
     }
     void title(String base,String type,JSONObject item){
         String id=item.optString("id"),name=item.optString("name",id);
-        if(Cinema.isMole(name)||id.equals("tt34515768")){h.mole();return;}
+        if("movie".equals(type)){
+            sources(type,id,name,item.optInt("year",item.optInt("releaseInfo",0)));return;
+        }
+        info(base,type,item);
+    }
+    void info(String base,String type,JSONObject item){
+        String id=item.optString("id"),name=item.optString("name",id);
         boolean series="series".equals(type);
         Sheet s=new Sheet(name,series?"SERIES":"MOVIE");
         LinearLayout info=h.stack(true);
@@ -115,7 +123,7 @@ final class Browse {
         int year=item.optInt("year",item.optInt("releaseInfo",0));
         TextView go=s.row(series?"Seasons & episodes":"Check sources","",()->{
             if(series)h.addons.resource(base,"meta",type,id,r->episodes(name,Protocol.rows(r.getJSONObject("meta"),"videos")));
-            else sources(type,id,name,year);
+            else resolve(type,id,name,year,false);
         });
         go.setTextColor(Cinema.GOLD);if(h.tv)go.requestFocus();
         String key=h.profile+":watch";
@@ -147,11 +155,19 @@ final class Browse {
         sources(type,id,title,0);
     }
     void sources(String type,String id,String title,int year){
-        Sheet s=new Sheet(title,"PLAYBACK SOURCES");
+        resolve(type,id,title,year,true);
+    }
+    void resolve(String type,String id,String title,int year,boolean auto){
         String key=SourceMatch.MOLE.equals(id)?h.profile+":omFile":h.profile+":linked:"+type+":"+id;
         List<Film> matches=SourceMatch.find(h.films,title,id,year);
         String file=h.db.getString(key,"");
         if(!file.isEmpty())matches.add(0,new Film(title,"",year,file,""));
+        if(auto&&!matches.isEmpty()){h.play(matches.get(0));return;}
+        Sheet s=new Sheet(title,auto?"OPENING VIDEO":"PLAYBACK SOURCES");
+        if(auto){
+            s.opening=true;
+            s.dialog.getWindow().setLayout(Math.min(h.dp(400),h.getResources().getDisplayMetrics().widthPixels),-2);
+        }
         for(Film film:matches){
             if(!s.seen.add(film.url))continue;
             String origin=film.url.startsWith("content://")?"Device file":android.net.Uri.parse(film.url).getHost();
@@ -161,6 +177,11 @@ final class Browse {
             button.setTextColor(Cinema.GOLD);s.found++;
         }
         s.empty=()->{
+            if(auto){
+                s.dialog.dismiss();
+                h.toast(s.errors>0?"Could not load video. Try again later.":"No playable video available for "+title);
+                return;
+            }
             String reason=s.errors>0?"A provider could not be reached. No other source returned a playable video.":
                 "No enabled source returned a direct video for this title.";
             if(s.pending==0&&s.requests.isEmpty()){
@@ -182,6 +203,7 @@ final class Browse {
                 int index=subset.size();subset.add(item);added++;
                 String label=Protocol.streamLabel(item);
                 labels.add(provider.substring(0,Math.min(48,provider.length()))+" · "+label);
+                if(auto){s.found++;continue;}
                 TextView row=s.row("▶   "+label,provider+"   ·   "+android.net.Uri.parse(link).getHost(),()->{
                     s.dialog.dismiss();h.addons.play(title,subset,labels,index);
                 });
@@ -189,6 +211,14 @@ final class Browse {
                 if(h.tv&&s.found==0)row.requestFocus();
                 row.setOnLongClickListener(v->{h.add(title,link);h.toast("Saved to My media");return true;});
                 s.found++;
+            }
+            if(auto&&!subset.isEmpty()&&s.found==added){
+                // Briefly collect backup streams without waiting for slower providers.
+                s.status.postDelayed(()->{
+                    if(!s.dialog.isShowing()||h.isFinishing()||h.isDestroyed())return;
+                    s.dialog.dismiss();
+                    h.addons.play(title,subset,labels,0);
+                },s.pending==0?0:300);
             }
         };
         if(type.equals("movie")&&year>0&&id.matches("tt[0-9]+")){
@@ -202,6 +232,14 @@ final class Browse {
                 items->merge.accept(provider,items));
         }
         if(s.pending==0&&s.found==0)s.empty.run();
+        if(auto){
+            s.status.postDelayed(()->{
+                if(s.dialog.isShowing()&&s.found==0){
+                    s.dialog.dismiss();h.toast("Video lookup timed out. Try again.");
+                }
+            },15000);
+            return;
+        }
         s.row(file.isEmpty()?"Link a video file":"Replace linked video","Choose a file you can play on this device",()->{
             s.dialog.dismiss();h.chooseFile(title,key,year);
         });
@@ -214,7 +252,7 @@ final class Browse {
         String q=text.trim();if(q.isEmpty()){h.toast("Enter a title");return;}
         Sheet s=new Sheet(q,"SEARCH ALL");
         for(Film f:h.films)if(Scout.clean(f.title).contains(Scout.clean(q))&&s.found<16){
-            s.row(f.title,"My library   ·   "+h.info(f),()->detail(f));s.found++;
+            s.row(f.title,"My library   ·   "+h.info(f),()->h.play(f));s.found++;
         }
         String service=Channels.channel(q);
         for(JSONObject entry:h.hub.entries){
