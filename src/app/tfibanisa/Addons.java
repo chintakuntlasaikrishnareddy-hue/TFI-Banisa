@@ -50,6 +50,17 @@ final class Addons {
     }
     void menu(){
         Browse.Sheet sheet=host.browser.new Sheet("Add-ons","LIBRARY & SOURCES");
+        sheet.row("Playback check","Simulate a failed source, then play Missamma · Uses data",()->{
+            for(Film film:Film.collection())if(film.artwork.equals("teMiss.jpg")){
+                String backup=film.url.replace(".480p.vp9.",".240p.vp9.");
+                host.startActivity(new android.content.Intent(host,Screen.class)
+                    .putExtra("check",true).putExtra("key","diagnostic")
+                    .putExtra("url","asset:///missing-test-video.mp4")
+                    .putExtra("variants",new String[]{film.url,backup})
+                    .putExtra("qualities",new String[]{"480p","240p"}));
+                return;
+            }
+        });
         sheet.row("Watch free","Direct videos · Full films and shorts",host.hub::free);
         sheet.row("Platform directory","Curated picks · 10 services",host.hub::directory);
         sheet.row("TVmaze","Global episode schedule",()->host.hub.day(java.time.LocalDate.now()));

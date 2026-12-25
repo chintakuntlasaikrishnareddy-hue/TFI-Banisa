@@ -40,6 +40,7 @@ public class Screen extends Activity {
         ((Button)tracks.getChildAt(3)).setText(value+"×");
     }
     void load(String url,long pos,boolean playNow){
+        generation++;rendered=false;timer.removeCallbacks(stall);
         current=url;ready=false;captions.setText("");
         String[] subs=getIntent().getStringArrayExtra("sourceSubs");
         if(subs!=null&&urls!=null&&(external==null||!external.startsWith("content:"))){
@@ -262,13 +263,54 @@ public class Screen extends Activity {
     }
     SharedPreferences db;
     String key;
-    boolean ready,finished;
+    boolean ready,finished,checking,rendered,reported;
+    int generation;
+    final Runnable stall=()->{
+        if(video!=null&&!isFinishing()&&video.getPlayWhenReady()&&
+            video.getPlaybackState()==Player.STATE_BUFFERING&&Failover.next(urls,failed)!=null)
+            recover("Buffer timeout");
+    };
+    void recover(String reason){
+        timer.removeCallbacks(stall);
+        ready=false;failed.add(current);
+        String original=getIntent().getBooleanExtra("wiki",false)?getIntent().getStringExtra("url"):null;
+        String next=Failover.choose(original,urls,failed);
+        if(next==null){
+            if(checking)report("Failed · "+reason);
+            else{notice("Playback unavailable · "+reason);finish();}
+            return;
+        }
+        long position=video.getCurrentPosition();
+        int token=generation;
+        if(!checking)notice("Trying another stream");
+        timer.post(()->{
+            if(!isDestroyed()&&!isFinishing()&&token==generation&&!reported){
+                autoFiles=next.equals(original);
+                load(next,position,video.getPlayWhenReady());
+            }
+        });
+    }
+    void report(String result){
+        if(reported||isFinishing()||isDestroyed())return;
+        reported=true;video.pause();timer.removeCallbacks(stall);
+        new AlertDialog.Builder(this).setTitle("Playback check").setMessage(result)
+            .setPositiveButton("Done",(d,i)->finish()).setOnCancelListener(d->finish()).show();
+    }
+    final Runnable checkFrame=new Runnable(){
+        public void run(){
+            if(reported||isFinishing()||isDestroyed())return;
+            if(rendered&&video.isPlaying()&&video.getCurrentPosition()>=3000&&video.getAudioFormat()!=null
+                    &&failed.contains("asset:///missing-test-video.mp4")&&current.startsWith("https://")){
+                report("Passed · Missamma\nBackup played for 3 seconds.\nVideo rendered · "+video.getVideoSize().height+"p\nAudio track · "+video.getAudioFormat().sampleMimeType);
+            }else timer.postDelayed(this,300);
+        }
+    };
     final Handler timer=new Handler(Looper.getMainLooper());
     final Runnable save=new Runnable(){
         public void run(){checkpoint();timer.postDelayed(this,5000);}
     };
     void checkpoint(){
-        if(ready&&!finished&&video.getCurrentPosition()>0)
+        if(!checking&&ready&&!finished&&video.getCurrentPosition()>0)
             db.edit().putInt(key,(int)video.getCurrentPosition()).apply();
     }
     protected void onCreate(Bundle state){
@@ -282,6 +324,7 @@ public class Screen extends Activity {
         frame.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         ProgressBar wait=new ProgressBar(this);frame.addView(wait,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         current=getIntent().getStringExtra("url");
+        checking=getIntent().getBooleanExtra("check",false);
         tracks=new LinearLayout(this);tracks.setVisibility(View.GONE);
         String[] labels={"Quality","Audio","Subtitles","Speed"};
         int unit=Math.max(1,(int)getResources().getDisplayMetrics().density);
@@ -331,6 +374,14 @@ public class Screen extends Activity {
                 captions.setText(text);captions.setVisibility(text.length()>0?View.VISIBLE:View.GONE);
             }
             public void onVideoSizeChanged(VideoSize size){fit(frame,size);}
+            public void onRenderedFirstFrame(){rendered=true;}
+            public void onEvents(Player player,Player.Events events){
+                if(events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED)||events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED)){
+                    timer.removeCallbacks(stall);
+                    if(player.getPlayWhenReady()&&player.getPlaybackState()==Player.STATE_BUFFERING)
+                        timer.postDelayed(stall,18000);
+                }
+            }
             public void onPlaybackStateChanged(int state){
                 wait.setVisibility(state==Player.STATE_BUFFERING?View.VISIBLE:View.GONE);
                 if(state==Player.STATE_READY){
@@ -338,28 +389,7 @@ public class Screen extends Activity {
                 }else if(state==Player.STATE_ENDED){finished=true;db.edit().remove(key).apply();finish();}
             }
             public void onPlayerError(PlaybackException error){
-                ready=false;failed.add(current);
-                if(getIntent().getBooleanExtra("wiki",false)){
-                    String original=getIntent().getStringExtra("url");
-                    if(!failed.contains(original)){
-                        notice("Source unavailable. Trying original quality.");
-                        autoFiles=true;load(original,video.getCurrentPosition(),video.getPlayWhenReady());return;
-                    }
-                }
-                String next=Failover.next(urls,failed);
-                if(next!=null){
-                    long position=video.getCurrentPosition();
-                    boolean playing=video.getPlayWhenReady();
-                    notice("Source unavailable · Trying another stream");
-                    timer.post(()->{
-                        if(!isDestroyed()&&!isFinishing()&&failed.contains(current)){
-                            autoFiles=false;
-                            load(next,position,playing);
-                        }
-                    });
-                    return;
-                }
-                notice("Playback unavailable · "+error.getErrorCodeName());finish();
+                recover(error.getErrorCodeName());
             }
         });
         frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -368,7 +398,11 @@ public class Screen extends Activity {
         urls=getIntent().getStringArrayExtra("variants");names=getIntent().getStringArrayExtra("qualities");
         autoFiles=getIntent().getBooleanExtra("wiki",false);lastChange=SystemClock.elapsedRealtime()-20000;
         external=getIntent().getStringExtra("sub");
-        load(current,db.getInt(key,0),true);surface.requestFocus();
+        if(checking){
+            timer.post(checkFrame);
+            timer.postDelayed(()->report("Not confirmed within 45 seconds. Check connection and retry."),45000);
+        }
+        load(current,checking?0:db.getInt(key,0),true);surface.requestFocus();
     }
     void fit(FrameLayout frame,VideoSize s){
         if(s.width<=0||s.height<=0||frame.getWidth()==0||frame.getHeight()==0)return;
@@ -405,7 +439,7 @@ public class Screen extends Activity {
         if(transport!=null){if(small)hidePanel();else reveal();}
     }
     protected void onUserLeaveHint(){
-        if(video!=null&&video.isPlaying()&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
+        if(!checking&&video!=null&&video.isPlaying()&&getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)){
             hidePanel();
             try{enterPictureInPictureMode(new PictureInPictureParams.Builder().build());}catch(IllegalStateException ignored){}
         }

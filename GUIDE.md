@@ -1,4 +1,4 @@
-# TFI Banisa · 0.8.3 test edition
+# TFI Banisa · 0.8.4 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -211,3 +211,9 @@ Streams are served by Internet Archive. Long-press a card for credits. These lis
 - [Sky in 2165](https://archive.org/details/sky-in-2165-2020) (2020), Celestial Film Productions, [license or rights statement](https://creativecommons.org/publicdomain/mark/1.0/)
 - [The Animals](https://archive.org/details/the-animals-hd-720-hd) (2016), Kerstin Cmelka & Mario Mentrup, [license or rights statement](https://creativecommons.org/licenses/by-nd/4.0/)
 - [The Limestone Surveyors](https://archive.org/details/the-limestone-surveyors) (2024), f. theodore elliott, [license or rights statement](https://creativecommons.org/licenses/by-sa/4.0/)
+
+### Playback check (0.8.4)
+
+On a signed-in phone or TV, open Add-ons and select Playback check. This uses mobile data or Wi-Fi. An intentionally absent local test asset triggers the normal error handler. The player tries Missamma at 480p and then 240p if needed. Leave the controls alone during the check. The local result requires a rendered frame, an audio format and playback reaching three seconds on a backup. It cannot measure speaker output. A 45-second timeout is inconclusive. This test does not write movie progress or send a report.
+
+Normal playback also tries an unused backup after 18 seconds of uninterrupted buffering when play is requested. A single source cannot fail over.
