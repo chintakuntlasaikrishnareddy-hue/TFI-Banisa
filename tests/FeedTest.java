@@ -10,6 +10,11 @@ public class FeedTest {
     r.getJSONObject("metadata").put("licenseurl","https://example.org");
     assert LibraryFeed.file(r,"movie").isEmpty();
     assert LibraryFeed.entries(new JSONObject("{response:{docs:[{identifier:'a'},{identifier:'../'}]}}")).size()==1;
-    System.out.println("6 feed checks passed");
+    JSONObject entry=new JSONObject("{name:'A Film!',releaseInfo:1950}");
+    assert LibraryFeed.sameMovie(entry,"A Film",1950);
+    assert !LibraryFeed.sameMovie(entry,"A Film",1980);
+    assert !LibraryFeed.sameMovie(entry,"Film",1950);
+    assert LibraryFeed.sameMovie(entry.put("name","A Film (1950)"),"A Film",1950);
+    System.out.println("10 feed checks passed");
  }
 }

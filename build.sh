@@ -19,6 +19,7 @@ javac --release 8 -encoding UTF-8 -cp "$out/classes:$android" -d "$out/tests" te
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.ScoutTest
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.CatalogTest
 java -ea -cp "$out/classes:$out/tests" app.tfibanisa.LoginTest
+java -ea -cp "$out/classes:$out/tests" app.tfibanisa.FailoverTest
 "$bt/aapt2" compile --dir res -o "$out/res.zip"
 mkdir "$out/art"
 cp PLAYER-LICENSE.txt "$out/art/"
@@ -35,7 +36,7 @@ digest=6d3429304baf8e759733d6470d8a66d3390ef6f7234f59fec44941b99cf2612a
 if [[ "${TFI_PREVIEW:-0}" == 1 ]]; then
   manifest="$out/AndroidManifest.xml"
   bash preview-manifest.sh > "$manifest"
-  name=TFI-Banisa-Preview-0.7.0
+  name=TFI-Banisa-Preview-0.8.0
   digest=dade82e3d7a0607a77a86c33a1c30c6616f73ec682d7d8e977d82a21405a6541
 fi
 "$bt/aapt2" link -A "$out/art" -I "$android" --manifest "$manifest" -o "$out/raw.apk" "$out/res.zip"

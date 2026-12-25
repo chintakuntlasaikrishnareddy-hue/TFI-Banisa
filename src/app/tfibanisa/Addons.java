@@ -148,13 +148,19 @@ final class Addons {
         host.browser.sources(type,id,title);
     }
     void play(String title,List<JSONObject> links,List<String> labels,int j){
+        String[] subsByUrl=new String[links.size()];
         String[] variants=new String[links.size()],qualities=new String[links.size()];
         for(int k=0;k<links.size();k++){
             variants[k]=links.get(k).optString("url");
             qualities[k]=labels.get(k);
+            subsByUrl[k]=caption(links.get(k));
+
         }
+        host.play(new Film(title,"",0,variants[j],subsByUrl[j]),variants,qualities,subsByUrl);
+    }
+    String caption(JSONObject item){
         String caption="";
-        org.json.JSONArray subs=links.get(j).optJSONArray("subtitles");
+        org.json.JSONArray subs=item.optJSONArray("subtitles");
         if(subs!=null)for(int n=0;n<subs.length();n++){
             try{
                 String link=subs.getJSONObject(n).getString("url");
@@ -163,6 +169,6 @@ final class Addons {
                 if(path.endsWith(".vtt")||path.endsWith(".srt")){caption=link;break;}
             }catch(Exception ignored){}
         }
-        host.play(new Film(title,"",0,variants[j],caption),variants,qualities);
+        return caption;
     }
 }

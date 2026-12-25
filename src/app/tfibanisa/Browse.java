@@ -171,28 +171,35 @@ final class Browse {
             s.row("Manage providers","Install or refresh a trusted add-on",()->{s.dialog.dismiss();h.addons.manageInstalled();});
             if(h.addons.restricted())s.row("Source filter","Built-in only",()->{s.dialog.dismiss();h.addons.filter();});
         };
+        List<JSONObject> subset=new ArrayList<>();
+        List<String> labels=new ArrayList<>();
+        java.util.function.BiConsumer<String,List<JSONObject>> merge=(provider,items)->{
+            int added=0;
+            for(JSONObject item:items){
+                if(subset.size()>=20||added>=6)break;
+                String link=item.optString("url");
+                if(!s.seen.add(link))continue;
+                int index=subset.size();subset.add(item);added++;
+                String label=Protocol.streamLabel(item);
+                labels.add(provider.substring(0,Math.min(48,provider.length()))+" · "+label);
+                TextView row=s.row("▶   "+label,provider+"   ·   "+android.net.Uri.parse(link).getHost(),()->{
+                    s.dialog.dismiss();h.addons.play(title,subset,labels,index);
+                });
+                s.content.removeView(row);s.content.addView(row,s.found);
+                if(h.tv&&s.found==0)row.requestFocus();
+                row.setOnLongClickListener(v->{h.add(title,link);h.toast("Saved to My media");return true;});
+                s.found++;
+            }
+        };
+        if(type.equals("movie")&&year>0&&id.matches("tt[0-9]+")){
+            s.run(()->LibraryFeed.lookup(title,year),items->merge.accept("Internet Archive",items));
+        }
         for(String url:h.addons.installed()){
-            if(h.addons.restricted()&&!url.equals(Addons.demo))continue;
+            if(!h.addons.enabled(url)||!h.addons.supports(url,type,id))continue;
             if(url.equals(Addons.demo)&&!id.equals("tfisintel"))continue;
-            if(!h.addons.supports(url,type,id))continue;
             String provider=h.addons.name(url);
-            s.run(()->Protocol.rows(Protocol.fetch(Protocol.endpoint(url,"stream",type,id)),"streams"),items->{
-                List<JSONObject> subset=new ArrayList<>();
-                List<String> labels=new ArrayList<>();
-                for(JSONObject item:items){
-                    String link=item.optString("url");
-                    if(!s.seen.add(link))continue;
-                    int index=subset.size();subset.add(item);
-                    String label=Protocol.streamLabel(item);labels.add(label);
-                    TextView row=s.row("▶   "+label,provider+"   ·   "+android.net.Uri.parse(link).getHost(),()->{
-                        s.dialog.dismiss();h.addons.play(title,subset,labels,index);
-                    });
-                    s.content.removeView(row);s.content.addView(row,s.found);
-                    if(h.tv&&s.found==0)row.requestFocus();
-                    row.setOnLongClickListener(v->{h.add(title,link);h.toast("Saved to My media");return true;});
-                    s.found++;if(subset.size()>=40)break;
-                }
-            });
+            s.run(()->Protocol.rows(Protocol.fetch(Protocol.endpoint(url,"stream",type,id)),"streams"),
+                items->merge.accept(provider,items));
         }
         if(s.pending==0&&s.found==0)s.empty.run();
         s.row(file.isEmpty()?"Link a video file":"Replace linked video","Choose a file you can play on this device",()->{

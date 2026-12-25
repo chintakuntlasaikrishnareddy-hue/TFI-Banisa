@@ -36,6 +36,28 @@ final class LibraryFeed {
         }
         return rows;
     }
+    static boolean sameMovie(JSONObject entry,String title,int year){
+        String clean=Scout.clean(title);
+        String candidate=Scout.clean(entry.optString("name"));
+        return year>0&&!clean.isEmpty()&&(clean.equals(candidate)||(clean+" "+year).equals(candidate))
+            &&Integer.toString(year).equals(entry.optString("releaseInfo"));
+    }
+    static List<JSONObject> lookup(String title,int year)throws Exception{
+        List<JSONObject> results=new ArrayList<>();
+        int requests=0,errors=0;
+        for(JSONObject entry:entries(Protocol.fetch(archive("all",1,title)))){
+            if(!sameMovie(entry,title,year))continue;
+            if(requests>=3||Thread.currentThread().isInterrupted())break;
+            requests++;
+            String id=entry.getString("id");
+            try{
+                String url=file(Protocol.fetch(IA+"/metadata/"+id),id);
+                if(!url.isEmpty())results.add(new JSONObject().put("url",url).put("name","Public domain · MP4"));
+            }catch(Exception e){errors++;}
+        }
+        if(errors>0&&results.isEmpty())throw new java.io.IOException("Archive metadata unavailable");
+        return results;
+    }
     static String file(JSONObject result,String id)throws Exception{
         JSONObject meta=result.getJSONObject("metadata");
         String license=meta.optString("licenseurl","");

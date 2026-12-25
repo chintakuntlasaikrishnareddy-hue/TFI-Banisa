@@ -41,6 +41,10 @@ public class Screen extends Activity {
     }
     void load(String url,long pos,boolean playNow){
         current=url;ready=false;captions.setText("");
+        String[] subs=getIntent().getStringArrayExtra("sourceSubs");
+        if(subs!=null&&urls!=null&&(external==null||!external.startsWith("content:"))){
+            for(int i=0;i<urls.length&&i<subs.length;i++)if(url.equals(urls[i]))external=subs[i];
+        }
         MediaItem.Builder item=new MediaItem.Builder().setUri(url);
         if(external!=null&&!external.isEmpty()){
             String mime=external.toLowerCase(java.util.Locale.ROOT).contains(".srt")?MimeTypes.APPLICATION_SUBRIP:MimeTypes.TEXT_VTT;
@@ -341,6 +345,19 @@ public class Screen extends Activity {
                         notice("Source unavailable. Trying original quality.");
                         autoFiles=true;load(original,video.getCurrentPosition(),video.getPlayWhenReady());return;
                     }
+                }
+                String next=Failover.next(urls,failed);
+                if(next!=null){
+                    long position=video.getCurrentPosition();
+                    boolean playing=video.getPlayWhenReady();
+                    notice("Source unavailable · Trying another stream");
+                    timer.post(()->{
+                        if(!isDestroyed()&&!isFinishing()&&failed.contains(current)){
+                            autoFiles=false;
+                            load(next,position,playing);
+                        }
+                    });
+                    return;
                 }
                 notice("Playback unavailable · "+error.getErrorCodeName());finish();
             }

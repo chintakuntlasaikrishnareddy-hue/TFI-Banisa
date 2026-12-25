@@ -1,4 +1,4 @@
-# TFI Banisa · 0.7.0 test edition
+# TFI Banisa · 0.8.0 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -186,3 +186,9 @@ On Home, scroll across the platform buttons or enter a platform name in search. 
 New episodes groups the global web schedule by show for a selected date. Schedule data from [TVmaze](https://www.tvmaze.com/) via its [API](https://www.tvmaze.com/api) is shared under [CC BY-SA](https://creativecommons.org/licenses/by-sa/4.0/). A schedule entry does not guarantee availability in India.
 
 Use the add-on manager to refresh a manifest or disable a provider. Enable only trusted providers authorized to serve your content. Providers can receive your IP and requested title identifiers. Catalog-only providers cannot supply video. Compatible stream providers are filtered by advertised content type and identifier prefix.
+
+## Playback recovery in Preview 0.8
+
+Check sources combines direct HTTPS results from enabled compatible add-ons as they arrive. For movie IDs with a year it also searches Internet Archive by title, checks the year and public-domain metadata, and selects an MP4 from each matching record. This lookup sends the film title to Archive. The player uses results received before playback starts. On a playback error it tries the next untried URL at the previous timestamp, with the new source's captions. Cuts may differ. Device files and single streams without alternatives have no fallback.
+
+To check on phone or TV, open Watch free and choose The General (1926). Its source menu includes two alternate Archive versions. Test by switching sources, checking resume, and simulating a failed source on a test network. The unit tests cover URL selection and metadata filtering only.

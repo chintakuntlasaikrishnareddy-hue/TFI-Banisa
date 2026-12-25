@@ -365,8 +365,18 @@ public class Cinema extends Activity {
             scroll.post(()->scroll.scrollTo(0,y));
         }));
     }
-    void play(Film f){play(f,null,null);}
+    void play(Film f){
+        if(f.artwork.equals("pd.jpg")&&f.year==1926&&f.title.equals("The General")){
+            String path="/The%20General%20%281926%29.mp4";
+            String base=LibraryFeed.IA+"/download/the-general-1926_";
+            play(f,new String[]{f.url,base+"202506"+path,base+"202505"+path},
+                new String[]{"Original source","Archive · 76 min","Archive · 107 min"});
+        }else play(f,null,null);
+    }
     void play(Film f,String[] variants,String[] names){
+        play(f,variants,names,null);
+    }
+    void play(Film f,String[] variants,String[] names,String[] subs){
         int[] sizes=Renditions.heights(f.url);
         boolean wiki=variants==null&&sizes!=null;
         if(wiki){
@@ -375,7 +385,7 @@ public class Cinema extends Activity {
                 names[i]=sizes[i]+"p";variants[i]=f.url.replace(".480p.vp9.", "."+names[i]+".vp9.");
             }
         }
-        startActivity(new Intent(this,Screen.class).putExtra("narrated",f.artwork.equals("big-buck-bunny.webp")).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
+        startActivity(new Intent(this,Screen.class).putExtra("sourceSubs",subs).putExtra("narrated",f.artwork.equals("big-buck-bunny.webp")).putExtra("wiki",wiki).putExtra("variants",variants).putExtra("qualities",names).putExtra("profile",profile).putExtra("url",f.url).putExtra("sub",f.sub).putExtra("key",key("pos",f)));
     }
     void details(Film f){browser.detail(f);}
     void spotlight(LinearLayout strip,String category,String title,String meta,Runnable action,int color){
