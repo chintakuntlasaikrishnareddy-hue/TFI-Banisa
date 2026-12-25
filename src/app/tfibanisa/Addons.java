@@ -50,6 +50,11 @@ final class Addons {
     }
     void menu(){
         Browse.Sheet sheet=host.browser.new Sheet("Add-ons","LIBRARY & SOURCES");
+        sheet.row("1080p playback check","Two Distant Figures · 5 seconds · Uses data",()->{
+            host.startActivity(new android.content.Intent(host,Screen.class)
+                .putExtra("check",true).putExtra("fullHd",true).putExtra("key","diagnostic")
+                .putExtra("url",Film.fullHdSample().url));
+        });
         sheet.row("Playback check","Simulate a failed source, then play Missamma · Uses data",()->{
             for(Film film:Film.collection())if(film.artwork.equals("teMiss.jpg")){
                 String backup=film.url.replace(".480p.vp9.",".240p.vp9.");

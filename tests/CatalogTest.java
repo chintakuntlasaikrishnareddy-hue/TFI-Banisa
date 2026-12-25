@@ -4,6 +4,9 @@ import java.nio.file.*;
 public class CatalogTest {
     public static void main(String[] args)throws Exception{
         List<Film> films=Film.collection();
+        assert Film.fullHdSample().url.endsWith("youtube.mp4");
+        assert Film.fullHdSample().alternate.endsWith("youtube.ia.mp4");
+        assert Film.fullHd(1920,1080)&&!Film.fullHd(1280,720)&&!Film.fullHd(854,480)&&!Film.fullHd(0,0);
         assert films.size()==61;
         assert films.stream().filter(Film::full).count()==42;
         Set<String> urls=new HashSet<>();

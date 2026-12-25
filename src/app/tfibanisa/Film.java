@@ -25,6 +25,11 @@ final class Film {
         return film;
     }
     boolean full(){return duration.matches("[0-9]+m")&&Integer.parseInt(duration.substring(0,duration.length()-1))>=60;}
+    static Film fullHdSample(){
+        for(Film f:collection())if(f.url.startsWith("https://archive.org/download/two-distant-figures/"))return f;
+        throw new IllegalStateException("Missing Full HD sample");
+    }
+    static boolean fullHd(int width,int height){return width==1920&&height==1080;}
     static List<Film> collection(){
         List<Film> list=new ArrayList<>();
         list.add(feature("Sita Sings the Blues",2008,"classic animation feature","Animation","82m","feature7.jpg",

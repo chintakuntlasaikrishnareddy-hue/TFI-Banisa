@@ -1,4 +1,4 @@
-# TFI Banisa · 0.8.4 test edition
+# TFI Banisa · 0.8.5 test edition
 
 Independent Java app for Android 8+ and Android TV. This project uses native Android views, Media3 ExoPlayer and a small Java search model. See [account service setup](backend/README.md). New registrations require the configured service. Existing local users can still unlock their profiles before migration.
 
@@ -217,3 +217,7 @@ Streams are served by Internet Archive. Long-press a card for credits. These lis
 On a signed-in phone or TV, open Add-ons and select Playback check. This uses mobile data or Wi-Fi. An intentionally absent local test asset triggers the normal error handler. The player tries Missamma at 480p and then 240p if needed. Leave the controls alone during the check. The local result requires a rendered frame, an audio format and playback reaching three seconds on a backup. It cannot measure speaker output. A 45-second timeout is inconclusive. This test does not write movie progress or send a report.
 
 Normal playback also tries an unused backup after 18 seconds of uninterrupted buffering when play is requested. A single source cannot fail over.
+
+### Full HD in 0.8.5
+
+The Home shortcut starts Two Distant Figures at 1080p with a 480p backup. Add-ons → 1080p playback check uses only the 1080p URL and reports the rendered source dimensions after the playback clock reaches five seconds with an audio track. This checks video playback, not the panel's native resolution. It uses data and does not update watch progress.

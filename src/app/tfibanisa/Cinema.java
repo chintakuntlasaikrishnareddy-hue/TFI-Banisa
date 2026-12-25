@@ -317,6 +317,7 @@ public class Cinema extends Activity {
             List<Film> indie=new ArrayList<>();
             for(Film f:originals)if(!f.credit.isEmpty())indie.add(f);
             hub.strip();
+            panel.addView(button("▶   Two Distant Figures   ·   1080p   ·   66 min",()->play(Film.fullHdSample())));
             rail("Continue watching",resume);
             rail("Telugu movies  ·  Full length",telugu);
             rail("Independent cinema  ·  Direct play",indie);

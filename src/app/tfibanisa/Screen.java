@@ -263,7 +263,7 @@ public class Screen extends Activity {
     }
     SharedPreferences db;
     String key;
-    boolean ready,finished,checking,rendered,reported;
+    boolean ready,finished,checking,rendered,reported,fullHd;
     int generation;
     final Runnable stall=()->{
         if(video!=null&&!isFinishing()&&video.getPlayWhenReady()&&
@@ -299,6 +299,14 @@ public class Screen extends Activity {
     final Runnable checkFrame=new Runnable(){
         public void run(){
             if(reported||isFinishing()||isDestroyed())return;
+            if(fullHd){
+                VideoSize size=video.getVideoSize();
+                if(rendered&&video.isPlaying()&&video.getCurrentPosition()>=5000&&video.getAudioFormat()!=null&&size.height>0){
+                    report((Film.fullHd(size.width,size.height)?"Passed · Full HD":"1080p not confirmed")
+                        +"\nRendered video · "+size.width+" × "+size.height+"\nAudio track · "+video.getAudioFormat().sampleMimeType);
+                }else timer.postDelayed(this,300);
+                return;
+            }
             if(rendered&&video.isPlaying()&&video.getCurrentPosition()>=3000&&video.getAudioFormat()!=null
                     &&failed.contains("asset:///missing-test-video.mp4")&&current.startsWith("https://")){
                 report("Passed · Missamma\nBackup played for 3 seconds.\nVideo rendered · "+video.getVideoSize().height+"p\nAudio track · "+video.getAudioFormat().sampleMimeType);
@@ -324,6 +332,7 @@ public class Screen extends Activity {
         frame.addView(surface,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
         ProgressBar wait=new ProgressBar(this);frame.addView(wait,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         current=getIntent().getStringExtra("url");
+        fullHd=getIntent().getBooleanExtra("fullHd",false);
         checking=getIntent().getBooleanExtra("check",false);
         tracks=new LinearLayout(this);tracks.setVisibility(View.GONE);
         String[] labels={"Quality","Audio","Subtitles","Speed"};
